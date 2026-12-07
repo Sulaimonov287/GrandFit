@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+backend/*.db
+backend/.env
+node_modules/
+frontend/dist/
+.DS_Store
+.vscode/
+outbox/
+test_outbox/
+backend/*.backup*.db
+backend/uploads/
+backend/test_uploads/
