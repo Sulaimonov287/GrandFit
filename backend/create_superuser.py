@@ -1,0 +1,38 @@
+"""Create (or update) a platform super admin.
+
+    python create_superuser.py <email> <password> ["Full name"]
+
+If the email already exists, the account becomes a super admin and gets the new password.
+"""
+
+import sys
+
+from sqlalchemy import select
+
+from app.core.database import SessionLocal
+from app.core.enums import Role
+from app.core.security import hash_password
+from app.models import User
+
+
+def main() -> None:
+    if len(sys.argv) < 3:
+        sys.exit(__doc__)
+    email, password = sys.argv[1].strip().lower(), sys.argv[2]
+    name = sys.argv[3] if len(sys.argv) > 3 else "Администратор платформы"
+    if len(password) < 6:
+        sys.exit("Пароль должен быть не короче 6 символов")
+    with SessionLocal() as db:
+        user = db.scalar(select(User).where(User.email == email))
+        created = user is None
+        if created:
+            user = User(email=email, full_name=name)
+            db.add(user)
+        user.role, user.club_id, user.is_active = Role.super_admin, None, True
+        user.hashed_password = hash_password(password)
+        db.commit()
+        print(f"{'Создан' if created else 'Обновлён'} суперадмин #{user.id}: {email}")
+
+
+if __name__ == "__main__":
+    main()
