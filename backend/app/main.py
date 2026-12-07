@@ -1,0 +1,90 @@
+import asyncio
+import contextlib
+import logging
+from contextlib import asynccontextmanager
+
+from pathlib import Path
+
+from fastapi import FastAPI, HTTPException, Request, status
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+
+import app.models  # noqa: F401  (register all tables)
+from app.api.router import api_router
+from app.core.config import settings
+from app.core.database import Base, SessionLocal, engine
+from app.services.jobs import periodic_jobs
+from app.services.metric_presets import ensure_presets
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    # Learning version: create tables automatically. Production: use Alembic migrations.
+    Base.metadata.create_all(bind=engine)
+    with SessionLocal() as db:
+        ensure_presets(db)
+    task = asyncio.create_task(periodic_jobs())
+    yield
+    task.cancel()
+    with contextlib.suppress(asyncio.CancelledError):
+        await task
+
+
+app = FastAPI(
+    title=settings.PROJECT_NAME,
+    version=settings.VERSION,
+    description="GrandFit — универсальная SaaS-платформа для управления спортивными клубами.",
+    lifespan=lifespan,
+    docs_url="/docs",
+    redoc_url="/redoc",
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.CORS_ORIGINS,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+    expose_headers=["Content-Disposition"],
+)
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(_: Request, exc: Exception):  # pragma: no cover
+    logging.getLogger("grandfit").exception("Unhandled error: %s", exc)
+    return JSONResponse(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, content={"detail": "Внутренняя ошибка сервера"})
+
+
+@app.get("/health", tags=["System"])
+def health():
+    return {"status": "ok", "version": settings.VERSION}
+
+
+app.include_router(api_router, prefix=settings.API_PREFIX)
+
+# user-uploaded photos (marketplace). Only images re-encoded by the server end up here.
+UPLOAD_ROOT = Path(settings.UPLOAD_DIR).resolve()
+UPLOAD_ROOT.mkdir(parents=True, exist_ok=True)
+app.mount("/uploads", StaticFiles(directory=UPLOAD_ROOT), name="uploads")
+
+
+# ---------------------------------------------------------------- frontend (SPA)
+# After `npm run build` the React app is served from the same origin: http://127.0.0.1:8000
+FRONTEND_DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+
+if FRONTEND_DIST.is_dir():
+    app.mount("/assets", StaticFiles(directory=FRONTEND_DIST / "assets"), name="assets")
+
+    @app.get("/{full_path:path}", include_in_schema=False)
+    def spa(full_path: str):
+        if full_path.startswith(("api/", "docs", "redoc", "openapi.json")):
+            raise HTTPException(status.HTTP_404_NOT_FOUND)
+        file = (FRONTEND_DIST / full_path).resolve()
+        if full_path and file.is_file() and FRONTEND_DIST in file.parents:
+            return FileResponse(file)
+        # client-side routing. index.html must never be cached: it points to hashed
+        # bundles, and a stale copy referencing deleted files renders a blank page.
+        return FileResponse(FRONTEND_DIST / "index.html", headers={"Cache-Control": "no-cache, no-store, must-revalidate"})
