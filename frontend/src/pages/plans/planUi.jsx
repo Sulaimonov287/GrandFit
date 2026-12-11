@@ -6,6 +6,7 @@ import { api } from '@/api/client'
 import { useApiMutation } from '@/api/hooks'
 import { useRefs } from '@/api/refs'
 import { EASE_OUT, ProgressRing } from '@/components/motion'
+import { Exercise3DButton } from '@/components/exercise3d/ExerciseDemo'
 import { Badge, Button, Field, Input, Modal, Select, Switch, Textarea } from '@/components/ui'
 import { WEEKDAYS } from '@/lib/constants'
 import { fmtDate, num } from '@/lib/format'
@@ -93,7 +94,8 @@ export function TrainingPlanView({ plan, compact = false }) {
                             <p className="text-sm font-medium text-slate-800">{e.name}</p>
                             {e.notes && <p className="text-xs text-slate-500">{e.notes}</p>}
                           </div>
-                          <div className="flex shrink-0 flex-wrap justify-end gap-1.5 text-xs">
+                          <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5 text-xs">
+                            <Exercise3DButton items={d.exercises} index={i} />
                             {e.sets && <Badge tone="brand">{e.sets} × {e.reps || '—'}</Badge>}
                             {!e.sets && e.reps && <Badge tone="brand">{e.reps}</Badge>}
                             {e.weight && <Badge tone="violet">{e.weight}</Badge>}

@@ -9,6 +9,7 @@ import { useNavigate } from 'react-router-dom'
 import { Line, LineChart, ResponsiveContainer, Tooltip, YAxis } from 'recharts'
 import { api, errorMessage } from '@/api/client'
 import { HelpBanner } from '@/components/HelpBanner'
+import { Exercise3DButton } from '@/components/exercise3d/ExerciseDemo'
 import { useApi, useApiMutation } from '@/api/hooks'
 import { CHART, ChartTooltip } from '@/components/charts'
 import { EASE_OUT, ProgressRing, SPRING, Stagger, StaggerItem } from '@/components/motion'
@@ -168,7 +169,7 @@ function Timeline({ day, data, onAdd, onEdit, onToggle, onDelete }) {
 
 function CheckRow({ checked, onClick, title, meta, color = '#6366f1' }) {
   return (
-    <motion.button layout whileTap={{ scale: 0.98 }} onClick={onClick} className="flex w-full cursor-pointer items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors hover:bg-slate-50">
+    <motion.button layout whileTap={{ scale: 0.98 }} onClick={onClick} className="flex w-full min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors hover:bg-slate-50">
       <motion.span
         animate={checked ? { scale: [1, 1.25, 1], backgroundColor: color, borderColor: color } : { scale: 1, backgroundColor: '#ffffff', borderColor: '#cbd5e1' }}
         transition={{ duration: 0.3 }}
@@ -397,13 +398,15 @@ export default function MyDay() {
                     {data.workouts.length === 0 && <p className="px-2 pb-2 text-sm text-slate-400">Восстанавливайтесь 💆 — растяжка и сон тоже часть тренировки.</p>}
                     {data.workouts.map((w) =>
                       w.day.exercises.map((e, i) => (
+                        <div key={`${w.plan_id}-${i}`} className="flex items-center gap-1 pr-1">
                         <CheckRow
-                          key={`${w.plan_id}-${i}`}
                           checked={data.log.completed.includes(`w:${w.plan_id}:${i}`)}
                           onClick={() => toggleKey(`w:${w.plan_id}:${i}`)}
                           title={e.name}
                           meta={[e.sets && `${e.sets}×${e.reps || ''}`, !e.sets && e.reps, e.weight].filter(Boolean).join(' · ')}
                         />
+                        <Exercise3DButton items={w.day.exercises} index={i} />
+                        </div>
                       )),
                     )}
                   </div>

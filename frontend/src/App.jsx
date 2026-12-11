@@ -31,6 +31,7 @@ const ClubsDirectory = lazy(() => import('./pages/explore/Clubs'))
 const CoachesDirectory = lazy(() => import('./pages/explore/Coaches'))
 const Cabinet = lazy(() => import('./pages/cabinet/Cabinet'))
 const MyDay = lazy(() => import('./pages/cabinet/MyDay'))
+const ExerciseLibrary = lazy(() => import('./pages/exercises/ExerciseLibrary'))
 const MyPlans = lazy(() => import('./pages/cabinet/MyPlans'))
 const AiCoach = lazy(() => import('./pages/ai/AiCoach'))
 const Plans = lazy(() => import('./pages/plans/Plans'))
@@ -111,6 +112,7 @@ export default function App() {
           <Route path="cabinet" element={<Guard allow={['isMember']}><Cabinet /></Guard>} />
           <Route path="my-day" element={<Guard allow={['isMember', 'isHome']}><MyDay /></Guard>} />
           <Route path="my-plans" element={<Guard allow={['isMember', 'isHome']}><MyPlans /></Guard>} />
+          <Route path="exercises" element={<Guard allow={['isMember', 'isHome', 'isStaff']}><ExerciseLibrary /></Guard>} />
           <Route path="ai-coach" element={<Guard allow={['isMember', 'isHome', 'isStaff']}><AiCoach /></Guard>} />
           <Route path="plans" element={<Guard allow={['isStaff']}><Plans /></Guard>} />
           <Route path="messages" element={<Guard allow={['isStaff']}><Messages /></Guard>} />

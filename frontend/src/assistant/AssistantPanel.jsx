@@ -9,6 +9,7 @@ import { api, errorMessage, tokenStore } from '@/api/client'
 import { useApi } from '@/api/hooks'
 import { useAuth } from '@/auth/AuthContext'
 import { Markdown } from '@/components/Markdown'
+import { ExerciseChips } from '@/components/exercise3d/ExerciseDemo'
 import { getLang } from '@/i18n'
 import { EASE_OUT } from '@/components/motion'
 import { fromNow } from '@/lib/format'
@@ -124,6 +125,7 @@ function Bubble({ msg, onNavigate }) {
           </span>
         )}
         {msg.content && <div translate="no"><Markdown text={msg.content} onNavigate={onNavigate} /></div>}
+        {!msg.streaming && msg.content && <ExerciseChips text={msg.content} />}
         {msg.streaming && msg.content && <span className="ml-0.5 inline-block h-4 w-[2px] translate-y-0.5 animate-pulse bg-brand-500" />}
         {msg.error && <p className="mt-1 rounded-lg bg-rose-50 px-3 py-2 text-[13px] text-rose-700">{msg.error}</p>}
       </div>
