@@ -71,7 +71,7 @@ def _clean_schema(node: Any) -> Any:
     return node
 
 
-MEMBERS = frozenset({Role.athlete, Role.parent})
+MEMBERS = frozenset({Role.athlete, Role.parent, Role.home_athlete})
 STAFF = frozenset({Role.club_admin, Role.manager, Role.coach})
 ADMINS = frozenset({Role.club_admin, Role.manager})
 

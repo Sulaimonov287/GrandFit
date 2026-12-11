@@ -1,8 +1,8 @@
-from datetime import datetime
+from datetime import date, datetime
 
 from pydantic import EmailStr, Field
 
-from app.core.enums import ClubStatus, Role
+from app.core.enums import ClubStatus, Gender, Role
 from app.schemas.common import Schema
 
 
@@ -31,6 +31,18 @@ class TokenResponse(Schema):
     access_token: str
     token_type: str = "bearer"
     user: UserRead
+
+
+class RegisterHomeIn(Schema):
+    """Sign-up for people who train on their own (at home), without a club."""
+
+    full_name: str = Field(min_length=2, max_length=160)
+    email: EmailStr
+    password: str = Field(min_length=6, max_length=128)
+    phone: str | None = Field(default=None, max_length=40)
+    gender: Gender | None = None
+    birth_date: date | None = None
+    goal: str | None = Field(default=None, max_length=300)
 
 
 class RegisterClubIn(Schema):

@@ -8,6 +8,7 @@ class Role(StrEnum):
     coach = "coach"
     athlete = "athlete"
     parent = "parent"
+    home_athlete = "home_athlete"  # trains on their own (at home), registers without a club
 
 
 class ClubStatus(StrEnum):
@@ -135,6 +136,8 @@ class TournamentStatus(StrEnum):
 COUNTED_ATTENDANCE = {AttendanceStatus.present, AttendanceStatus.late}
 ADMIN_ROLES = (Role.club_admin, Role.manager)
 STAFF_ROLES = (Role.club_admin, Role.manager, Role.coach)
+# people who use their own athlete profile: plans, «Мой день», AI coach
+SELF_ATHLETE_ROLES = (Role.athlete, Role.home_athlete)
 
 
 class PersonalEventCategory(StrEnum):

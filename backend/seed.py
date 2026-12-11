@@ -65,6 +65,7 @@ from app.models import (
 )
 from app.services import attendance as attendance_svc
 from app.services import tournaments as tournament_svc
+from app.services.home import get_home_club
 from app.services.metric_presets import ensure_presets
 from app.services.subscriptions import create_subscription, register_payment
 from seed_extra import seed_club_applications, seed_extra
@@ -411,6 +412,12 @@ def main() -> None:
                groups=groups, sessions=sessions)
     seed_club_applications(db)
     seed_shop(db, cid=cid)
+
+    # someone who trains at home, without a club
+    home = get_home_club(db)
+    home_user = user(db, "home@grandfit.app", "Рахимов Сино", Role.home_athlete, home.id)
+    db.add(Athlete(club_id=home.id, user_id=home_user.id, full_name=home_user.full_name, email=home_user.email,
+                   gender=Gender.male, birth_date=date(today.year - 24, 3, 14), goal="Похудеть на 6 кг и подтянуть форму дома"))
 
     db.commit()
     db.close()

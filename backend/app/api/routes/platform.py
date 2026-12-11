@@ -13,6 +13,7 @@ from app.core.security import hash_password
 from app.models import Athlete, Club, ClubApplication, SaasPlan, User
 from app.schemas.common import Schema
 from app.services import email as mail
+from app.services.home import HOME_CLUB_SLUG, NOT_HOME
 from app.models.base import now_local
 from app.schemas.platform import (
     PlanCreate,
@@ -30,7 +31,7 @@ PAYING = (ClubStatus.active,)
 
 @router.get("/clubs", response_model=list[PlatformClubRead])
 def list_clubs(_: SuperAdmin, db: DB, q: str | None = None, status_: ClubStatus | None = Query(None, alias="status")):
-    stmt = select(Club)
+    stmt = select(Club).where(NOT_HOME)
     if q:
         stmt = stmt.where(Club.name.ilike(f"%{q}%") | Club.email.ilike(f"%{q}%"))
     if status_:
@@ -53,7 +54,7 @@ def list_clubs(_: SuperAdmin, db: DB, q: str | None = None, status_: ClubStatus 
 @router.patch("/clubs/{club_id}", response_model=PlatformClubRead, summary="Блокировка / тариф клуба")
 def update_club(club_id: int, payload: PlatformClubUpdate, _: SuperAdmin, db: DB):
     club = db.get(Club, club_id)
-    if club is None:
+    if club is None or club.slug == HOME_CLUB_SLUG:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Клуб не найден")
     data = payload.model_dump(exclude_unset=True)
     if data.get("plan_id") and db.get(SaasPlan, data["plan_id"]) is None:
@@ -94,7 +95,7 @@ def update_plan(plan_id: int, payload: PlanUpdate, _: SuperAdmin, db: DB):
 
 @router.get("/analytics", response_model=PlatformAnalytics, summary="MRR, ARR, Churn")
 def analytics(_: SuperAdmin, db: DB):
-    clubs = db.scalars(select(Club)).all()
+    clubs = db.scalars(select(Club).where(NOT_HOME)).all()
     by_status = {s: 0 for s in ClubStatus}
     for c in clubs:
         by_status[c.status] += 1
@@ -138,7 +139,7 @@ def analytics(_: SuperAdmin, db: DB):
         clubs_active=by_status[ClubStatus.active],
         clubs_trial=by_status[ClubStatus.trial],
         clubs_suspended=by_status[ClubStatus.suspended] + by_status[ClubStatus.cancelled],
-        athletes_total=db.scalar(select(func.count(Athlete.id))) or 0,
+        athletes_total=db.scalar(select(func.count(Athlete.id)).join(Club, Club.id == Athlete.club_id).where(NOT_HOME)) or 0,
         mrr=round(mrr, 2),
         arr=round(mrr * 12, 2),
         churn_rate=churn_rate,
@@ -241,7 +242,7 @@ def reject_club(application_id: int, payload: RejectClubIn, admin: SuperAdmin, d
 @router.delete("/clubs/{club_id}", status_code=204, summary="Удалить клуб со всеми данными")
 def delete_club(club_id: int, _: SuperAdmin, db: DB):
     club = db.get(Club, club_id)
-    if club is None:
+    if club is None or club.slug == HOME_CLUB_SLUG:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Клуб не найден")
     if db.scalar(select(User.id).where(User.club_id == club_id, User.role == Role.super_admin)):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "В клубе есть администратор платформы — сначала отвяжите его")

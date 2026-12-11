@@ -35,8 +35,10 @@ from app.schemas.team import (
     TeamPerson,
 )
 from app.schemas.training import GroupRead
+from app.services.home import NOT_HOME
 from app.services.notifications import notify
 from app.services.schedule import notify_group_join
+
 
 router = APIRouter(tags=["Coach onboarding & team"])
 
@@ -51,7 +53,7 @@ def _email_free(db: DB, email: str) -> str:
 # ---------------------------------------------------------------- public
 @router.get("/public/clubs-directory", summary="Клубы, в которые можно подать заявку тренера")
 def clubs_directory(db: DB):
-    clubs = db.scalars(select(Club).where(Club.status.in_([ClubStatus.active, ClubStatus.trial])).order_by(Club.name)).all()
+    clubs = db.scalars(select(Club).where(Club.status.in_([ClubStatus.active, ClubStatus.trial]), NOT_HOME).order_by(Club.name)).all()
     dirs: dict[int, list] = {}
     for d in db.scalars(select(SportDirection).where(SportDirection.club_id.in_([c.id for c in clubs]), SportDirection.is_active.is_(True))):
         dirs.setdefault(d.club_id, []).append({"id": d.id, "name": d.name, "color": d.color})
@@ -60,7 +62,7 @@ def clubs_directory(db: DB):
 
 @router.post("/public/coach-applications", status_code=201, summary="Заявка тренера в клуб")
 def apply_as_coach(payload: CoachApplicationIn, db: DB):
-    club = db.scalar(select(Club).where(Club.slug == payload.club_slug, Club.status.in_([ClubStatus.active, ClubStatus.trial])))
+    club = db.scalar(select(Club).where(Club.slug == payload.club_slug, Club.status.in_([ClubStatus.active, ClubStatus.trial]), NOT_HOME))
     if club is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Клуб не найден")
     if payload.direction_id:

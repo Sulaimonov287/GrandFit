@@ -15,6 +15,7 @@ from app.api.router import api_router
 from app.core.config import settings
 from app.core.database import Base, SessionLocal, engine
 from app.services.jobs import periodic_jobs
+from app.services.home import get_home_club
 from app.services.metric_presets import ensure_presets
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -26,6 +27,8 @@ async def lifespan(_: FastAPI):
     Base.metadata.create_all(bind=engine)
     with SessionLocal() as db:
         ensure_presets(db)
+        get_home_club(db)  # created up front so no real club can take its slug
+        db.commit()
     task = asyncio.create_task(periodic_jobs())
     yield
     task.cancel()

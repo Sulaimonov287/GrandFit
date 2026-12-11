@@ -10,13 +10,14 @@ from app.core.enums import AthleteStatus, ClubStatus, LeadStatus, SessionStatus
 from app.models import Athlete, Branch, Club, Coach, Lead, SportDirection, Tariff, TrainingSession
 from app.schemas.billing import PublicTrialIn, TariffRead
 from app.schemas.club import BranchRead, DirectionRead
+from app.services.home import HOME_CLUB_SLUG, NOT_HOME
 
 router = APIRouter(prefix="/public", tags=["Public"])
 
 
 def _club(db: DB, slug: str) -> Club:
     club = db.scalar(select(Club).where(Club.slug == slug))
-    if club is None or club.status not in (ClubStatus.active, ClubStatus.trial):
+    if club is None or club.status not in (ClubStatus.active, ClubStatus.trial) or club.slug == HOME_CLUB_SLUG:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Клуб не найден")
     return club
 
@@ -111,12 +112,12 @@ def showcase(db: DB):
     from app.models import Athlete, Attendance, Booking, Group, GroupMember, SaasPlan
 
     live = [ClubStatus.active, ClubStatus.trial]
-    club_ids = select(Club.id).where(Club.status.in_(live))
+    club_ids = select(Club.id).where(Club.status.in_(live), NOT_HOME)
     now = datetime.now()
     week_start = datetime.combine(date.today() - timedelta(days=date.today().weekday()), datetime.min.time())
 
     stats = {
-        "clubs": db.scalar(select(func.count(Club.id)).where(Club.status.in_(live))) or 0,
+        "clubs": db.scalar(select(func.count(Club.id)).where(Club.status.in_(live), NOT_HOME)) or 0,
         "athletes": db.scalar(select(func.count(Athlete.id)).where(Athlete.club_id.in_(club_ids), Athlete.status == AthleteStatus.active)) or 0,
         "coaches": db.scalar(select(func.count(Coach.id)).where(Coach.club_id.in_(club_ids), Coach.is_active.is_(True))) or 0,
         "sessions_week": db.scalar(
@@ -217,7 +218,7 @@ def showcase(db: DB):
         {"name": p.name, "price_month": float(p.price_month), "max_athletes": p.max_athletes, "max_branches": p.max_branches, "features": p.features}
         for p in db.scalars(select(SaasPlan).where(SaasPlan.is_active.is_(True)).order_by(SaasPlan.price_month))
     ]
-    featured = db.scalar(select(Club.slug).where(Club.status == ClubStatus.active).order_by(Club.created_at))
+    featured = db.scalar(select(Club.slug).where(Club.status == ClubStatus.active, NOT_HOME).order_by(Club.created_at))
     return {"stats": stats, "disciplines": list(disciplines.values()), "slots": slots, "top_athletes": top, "plans": plans, "featured_club": featured}
 
 
@@ -227,7 +228,7 @@ LISTED = (ClubStatus.active, ClubStatus.trial)
 
 @router.get("/clubs", summary="Каталог клубов платформы")
 def clubs_directory(db: DB, q: str | None = None, direction: str | None = None):
-    stmt = select(Club).where(Club.status.in_(LISTED))
+    stmt = select(Club).where(Club.status.in_(LISTED), NOT_HOME)
     if q:
         stmt = stmt.where(Club.name.ilike(f"%{q.strip()}%") | Club.description.ilike(f"%{q.strip()}%"))
     clubs = db.scalars(stmt.order_by(Club.name)).all()
@@ -266,7 +267,7 @@ def clubs_directory(db: DB, q: str | None = None, direction: str | None = None):
 
 @router.get("/coaches", summary="Тренеры всех клубов (без личных контактов)")
 def coaches_directory(db: DB, q: str | None = None, club: str | None = None, direction: str | None = None):
-    stmt = select(Coach, Club).join(Club, Club.id == Coach.club_id).where(Club.status.in_(LISTED), Coach.is_active.is_(True))
+    stmt = select(Coach, Club).join(Club, Club.id == Coach.club_id).where(Club.status.in_(LISTED), NOT_HOME, Coach.is_active.is_(True))
     if q:
         like = f"%{q.strip()}%"
         stmt = stmt.where(Coach.full_name.ilike(like) | Coach.specialization.ilike(like))

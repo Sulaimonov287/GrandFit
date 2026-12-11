@@ -11,10 +11,11 @@ from app.api.deps import DB, CurrentUser
 from app.core.enums import ClubStatus, Role
 from app.core.security import create_access_token, hash_password, verify_password
 from app.core.enums import ApplicationStatus
-from app.models import Branch, Club, ClubApplication, CoachApplication, SaasPlan, User
+from app.models import Athlete, Branch, Club, ClubApplication, CoachApplication, SaasPlan, User
 from app.models.base import now_local
-from app.schemas.auth import ClubApplicationSent, PasswordChange, ProfileUpdate, RegisterClubIn, TokenResponse, UserRead
+from app.schemas.auth import ClubApplicationSent, PasswordChange, ProfileUpdate, RegisterClubIn, RegisterHomeIn, TokenResponse, UserRead
 from app.services import email as mail
+from app.services.home import get_home_club
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
 
@@ -66,6 +67,34 @@ def login(form: Annotated[OAuth2PasswordRequestForm, Depends()], db: DB):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Доступ клуба к платформе приостановлен")
     user.last_login_at = now_local()
     db.commit()
+    return _token_response(user)
+
+
+@router.post("/register-home", response_model=TokenResponse, status_code=201,
+             summary="Регистрация «Тренируюсь дома»: свой аккаунт без клуба, вход сразу")
+def register_home(payload: RegisterHomeIn, db: DB):
+    email = payload.email.lower()
+    if db.scalar(select(User.id).where(User.email == email)):
+        raise HTTPException(status.HTTP_409_CONFLICT, "Пользователь с таким email уже существует")
+    home = get_home_club(db)
+    user = User(
+        club_id=home.id,
+        email=email,
+        hashed_password=hash_password(payload.password),
+        full_name=payload.full_name,
+        phone=payload.phone,
+        role=Role.home_athlete,
+    )
+    db.add(user)
+    db.flush()
+    # the athlete profile behind plans, «Мой день» and the AI coach
+    db.add(Athlete(
+        club_id=home.id, user_id=user.id, full_name=payload.full_name, email=email, phone=payload.phone,
+        gender=payload.gender, birth_date=payload.birth_date, goal=payload.goal,
+    ))
+    user.last_login_at = now_local()
+    db.commit()
+    db.refresh(user)
     return _token_response(user)
 
 

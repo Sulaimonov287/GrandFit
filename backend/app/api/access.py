@@ -5,7 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import Ctx, get_owned
-from app.core.enums import Role
+from app.core.enums import SELF_ATHLETE_ROLES, Role
 from app.models import Athlete, parent_links
 
 
@@ -13,7 +13,7 @@ def athlete_ids_for_user(db: Session, ctx: Ctx) -> list[int] | None:
     """None = no restriction (staff). Otherwise the list of athletes the user may see."""
     if ctx.is_staff:
         return None
-    if ctx.role == Role.athlete:
+    if ctx.role in SELF_ATHLETE_ROLES:
         return list(db.scalars(select(Athlete.id).where(Athlete.user_id == ctx.user.id)))
     if ctx.role == Role.parent:
         return list(db.scalars(select(parent_links.c.athlete_id).where(parent_links.c.parent_user_id == ctx.user.id)))

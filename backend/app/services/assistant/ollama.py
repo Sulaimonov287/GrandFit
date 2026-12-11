@@ -32,7 +32,7 @@ _status: dict = {"at": 0.0, "ok": False}
 _facts: dict[int, tuple[float, str]] = {}
 
 ROLE_NAMES = {Role.club_admin: "владелец клуба", Role.manager: "менеджер", Role.coach: "тренер",
-              Role.athlete: "спортсмен", Role.parent: "родитель", Role.super_admin: "администратор платформы"}
+              Role.athlete: "спортсмен", Role.parent: "родитель", Role.home_athlete: "спортсмен (тренируется дома)", Role.super_admin: "администратор платформы"}
 WEEKDAYS = ["понедельник", "вторник", "среда", "четверг", "пятница", "суббота", "воскресенье"]
 
 RULES = """Ты — ассистент GrandFit, приложения спортивного клуба. Отвечай по-русски, коротко и по делу: 1–4 предложения или короткий список. Без вступлений.

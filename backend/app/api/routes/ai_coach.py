@@ -1,20 +1,9 @@
-"""
-AI coach — training programs and nutrition plans generated on request.
-
-- Athletes/parents: a plan for themselves (their own athlete profiles only).
-- Coaches/admins: a plan or a single-day workout («день ног», «ОФП» …) for any athlete
-  of the club, or for a whole group.
-Generation returns a draft; nothing is stored until the user presses «Сохранить».
-"""
-
 import time
 from collections import defaultdict, deque
 from datetime import date
-
 from fastapi import APIRouter, HTTPException, status
 from pydantic import Field
 from sqlalchemy import select
-
 from app.api.access import athlete_ids_for_user, get_visible_athlete
 from app.api.deps import DB, Ctx, MemberCtx, get_owned
 from app.core.config import settings
@@ -148,7 +137,7 @@ def save(payload: SaveIn, ctx: MemberCtx, db: DB):
             db.add(obj)
             db.flush()
             created[kind].append(obj.id)
-            if ctx.user.role not in (Role.athlete, Role.parent):
+            if ctx.user.role not in (Role.athlete, Role.parent, Role.home_athlete):
                 notify(db, club_id=ctx.club_id, athlete=athlete, kind="plan_assigned", title=f"Новый план: {obj.title}", body=f"{label} от {ctx.user.full_name}")
     db.commit()
     return {"created": created, "athletes": len(targets), "group": group_name}
