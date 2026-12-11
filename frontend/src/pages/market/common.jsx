@@ -1,6 +1,30 @@
 import clsx from 'clsx'
 import { Backpack, Dumbbell, Footprints, HandFist, Milk, Shirt, Volleyball, Waves } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { toast } from 'sonner'
+import { useAuth } from '@/auth/AuthContext'
+
+export const LOGIN_FIRST = 'Сначала войдите в систему'
+
+/**
+ * Guests may only look. Every action (cart, favorites, buying) calls this first:
+ * returns true for a signed-in user, otherwise shows «Сначала войдите в систему» with a «Войти» button.
+ */
+export function useLoginRequired() {
+  const { user } = useAuth()
+  const navigate = useNavigate()
+  const location = useLocation()
+  return useCallback(() => {
+    if (user) return true
+    toast.error(LOGIN_FIRST, {
+      id: 'login-first',
+      description: 'Без входа можно только смотреть товары, клубы и тренеров.',
+      action: { label: 'Войти', onClick: () => navigate('/login', { state: { from: location } }) },
+    })
+    return false
+  }, [user, navigate, location])
+}
 
 /** Category look: icon + gradient used when a product has no photo. */
 export const CATEGORY_META = {
@@ -105,17 +129,21 @@ function useStored(key, initial) {
 /** Cart lives in the browser so guests can shop without an account. Line = product + size. */
 export function useCart() {
   const [lines, setLines] = useStored('gf_cart', [])
+  const loginRequired = useLoginRequired()
   const keyOf = (l) => `${l.product_id}|${l.size || ''}`
   return {
     lines,
     count: lines.reduce((s, l) => s + l.qty, 0),
+    /** returns false (and asks to sign in) for a guest */
     add: (product, size, qty = 1) =>
-      setLines((ls) => {
+      loginRequired() &&
+      (setLines((ls) => {
         const k = `${product.id}|${size || ''}`
         const found = ls.find((l) => keyOf(l) === k)
         if (found) return ls.map((l) => (keyOf(l) === k ? { ...l, qty: Math.min(20, l.qty + qty) } : l))
         return [...ls, { product_id: product.id, size: size || null, qty }]
       }),
+      true),
     setQty: (line, qty) => setLines((ls) => (qty <= 0 ? ls.filter((l) => keyOf(l) !== keyOf(line)) : ls.map((l) => (keyOf(l) === keyOf(line) ? { ...l, qty: Math.min(20, qty) } : l)))),
     removeMany: (keys) => setLines((ls) => ls.filter((l) => !keys.includes(keyOf(l)))),
     clear: () => setLines([]),
@@ -125,10 +153,11 @@ export function useCart() {
 
 export function useFavorites() {
   const [ids, setIds] = useStored('gf_shop_favorites', [])
+  const loginRequired = useLoginRequired()
   return {
     ids,
     has: (id) => ids.includes(id),
-    toggle: (id) => setIds((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id])),
+    toggle: (id) => loginRequired() && setIds((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id])),
   }
 }
 

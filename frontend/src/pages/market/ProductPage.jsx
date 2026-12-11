@@ -102,7 +102,7 @@ function ProductView({ id }) {
       toast.error('Выберите размер')
       return
     }
-    cart.add(p, size, qty)
+    if (!cart.add(p, size, qty)) return
     if (openCart) setCartOpen(true)
     else toast.success(`«${p.name}» в корзине`, { action: { label: 'Корзина', onClick: () => setCartOpen(true) } })
   }

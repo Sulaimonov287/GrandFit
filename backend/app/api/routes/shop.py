@@ -358,18 +358,20 @@ def related(product_id: int, db: DB, limit: int = Query(8, ge=1, le=24)):
 # Guests can browse the catalog and fill a cart in the browser; buying needs an account.
 
 
-def _require_login(user: User | None) -> None:
+def signed_in_buyer(user: Annotated[User | None, Depends(optional_user)] = None) -> User:
+    """Runs before the request body is checked, so a guest always gets «Сначала войдите в систему»."""
     if user is None:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Войдите в аккаунт, чтобы оформить заказ", headers={"WWW-Authenticate": "Bearer"})
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Сначала войдите в систему", headers={"WWW-Authenticate": "Bearer"})
+    return user
+
 
 @router.post("/public/shop/orders", response_model=OrderRead, status_code=201, summary="Оформить заказ у одного клуба")
 def create_order(
     payload: OrderIn,
     db: DB,
-    user: Annotated[User | None, Depends(optional_user)] = None,
+    user: Annotated[User, Depends(signed_in_buyer)],
     idempotency_key: Annotated[str | None, Header()] = None,
 ):
-    _require_login(user)
     key = (idempotency_key or "").strip()[:80] or None
     if key:
         existing = db.scalar(select(Order).where(Order.idempotency_key == key))
@@ -461,9 +463,8 @@ def order_by_token(token: str, db: DB):
 
 
 @router.post("/public/shop/orders/{token}/pay", response_model=OrderRead, summary="Оплатить заказ картой (повторная попытка)")
-def pay_order(token: str, payload: PayIn, db: DB, user: Annotated[User | None, Depends(optional_user)] = None,
+def pay_order(token: str, payload: PayIn, db: DB, user: Annotated[User, Depends(signed_in_buyer)],
               idempotency_key: Annotated[str | None, Header()] = None):
-    _require_login(user)
     order = db.scalar(select(Order).where(Order.token == token))
     if order is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Заказ не найден")
@@ -507,6 +508,8 @@ def my_products(ctx: MemberCtx, db: DB):
 
 @router.post("/me/products", response_model=ProductRead, status_code=201, summary="Предложить товар (уходит на модерацию клуба)")
 def submit_product(payload: MemberProductIn, ctx: MemberCtx, db: DB):
+    if ctx.role == Role.home_athlete:  # goods are moderated by a club; home athletes have none
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Продавать товары могут участники клубов. Покупать — можно")
     auto = ctx.is_admin  # the owner / manager publishes immediately
     p = Product(**payload.model_dump(), club_id=ctx.club_id, submitted_by_id=ctx.user.id,
                 status=ProductStatus.approved if auto else ProductStatus.pending,

@@ -8,9 +8,10 @@ import { api, errorMessage } from '@/api/client'
 import { useApi } from '@/api/hooks'
 import { useAuth } from '@/auth/AuthContext'
 import { Logo } from '@/components/layout/Logo'
+import { SignedInAs } from '@/components/layout/PublicHeader'
 import { Button, Card, EmptyState, Field, Input, Modal, Select, Spinner, Switch, Textarea } from '@/components/ui'
 import { goToCheckout, PaymentChooser } from '@/pages/cabinet/OnlinePay'
-import { CATEGORY_META, Chip, fmtPrice, ProductImage, useCart, useFavorites } from './common'
+import { CATEGORY_META, Chip, fmtPrice, ProductImage, useCart, useFavorites, useLoginRequired } from './common'
 
 const SORTS = [
   { value: 'popular', label: 'Популярные' },
@@ -39,7 +40,8 @@ export function PriceTag({ p, big }) {
 
 /** Shared marketplace header: catalog page and product page. */
 export function ShopHeader({ q, onSearch, favActive, onFavToggle, favCount = 0, cartCount = 0, onCart }) {
-  const { user } = useAuth()
+  const { user, logout } = useAuth()
+  const loginRequired = useLoginRequired()
   const navigate = useNavigate()
   const [local, setLocal] = useState(q ?? '')
   const value = onSearch ? q : local
@@ -61,19 +63,19 @@ export function ShopHeader({ q, onSearch, favActive, onFavToggle, favCount = 0, 
         </div>
         <div className="ml-auto flex items-center gap-2">
           {onFavToggle && (
-            <button type="button" onClick={onFavToggle} title="Избранное" className={clsx('relative flex size-11 cursor-pointer items-center justify-center rounded-xl', favActive ? 'bg-white text-rose-500' : 'bg-white/5 text-white hover:bg-white/10')}>
+            <button type="button" onClick={() => loginRequired() && onFavToggle()} title="Избранное" className={clsx('relative flex size-11 cursor-pointer items-center justify-center rounded-xl', favActive ? 'bg-white text-rose-500' : 'bg-white/5 text-white hover:bg-white/10')}>
               <Heart className={clsx('size-5', favActive && 'fill-rose-500')} />
               {favCount > 0 && <span className="absolute -top-1 -right-1 rounded-full bg-rose-500 px-1.5 text-[11px] font-bold text-white">{favCount}</span>}
             </button>
           )}
-          <button type="button" onClick={onCart} className="relative flex h-11 cursor-pointer items-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold text-slate-900">
+          <button type="button" onClick={() => loginRequired() && onCart()} className="relative flex h-11 cursor-pointer items-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold text-slate-900">
             <ShoppingCart className="size-5" /> <span className="hidden sm:inline">Корзина</span>
             {cartCount > 0 && <span className="rounded-full bg-brand-600 px-1.5 text-[11px] font-bold text-white">{cartCount}</span>}
           </button>
           {user ? (
             <>
-              {user.club_id && <Link to="/my-products" className="hidden rounded-xl bg-white/5 px-4 py-2.5 text-sm font-medium hover:bg-white/10 lg:block">Продать товар</Link>}
-              <Link to="/" className="hidden rounded-xl bg-white/5 px-4 py-2.5 text-sm font-medium hover:bg-white/10 md:block">Кабинет</Link>
+              {user.club_id && user.role !== 'home_athlete' && <Link to="/my-products" className="hidden rounded-xl bg-white/5 px-4 py-2.5 text-sm font-medium hover:bg-white/10 xl:block">Продать товар</Link>}
+              <SignedInAs user={user} onLogout={logout} />
             </>
           ) : (
             <Link to="/login" title="Войти" className="flex h-11 items-center gap-2 rounded-xl bg-white/5 px-3 text-sm font-medium hover:bg-white/10 md:px-4">
@@ -208,14 +210,8 @@ export function CartModal({ open, onClose, cart }) {
   const ids = [...new Set(cart.lines.map((l) => l.product_id))].join(',')
   const { data: products = [], isLoading } = useApi('cart-products', open && ids ? '/public/shop/products' : null, { ids, limit: 500 })
   const [checkout, setCheckout] = useState(null)
-  const { user } = useAuth()
-  const navigate = useNavigate()
-  // guests can fill the cart (it is kept in the browser), but buying needs an account
-  const startCheckout = (g) => {
-    if (user) return setCheckout(g)
-    toast.info('Войдите в аккаунт, чтобы оформить заказ. Корзина сохранится.')
-    navigate('/login', { state: { from: { pathname: '/market' } } })
-  }
+  const loginRequired = useLoginRequired()
+  const startCheckout = (g) => loginRequired() && setCheckout(g)
   const byId = Object.fromEntries(products.map((p) => [p.id, p]))
   const groups = useMemo(() => {
     const out = {}
@@ -312,7 +308,7 @@ export default function Shop() {
   const activeFilters = ['seller', 'brand', 'price_min', 'price_max', 'in_stock', 'on_sale'].filter((k) => f[k]).length
 
   const add = (p, size, qty = 1) => {
-    cart.add(p, size, qty)
+    if (!cart.add(p, size, qty)) return
     toast.success(`«${p.name}» в корзине`, { action: { label: 'Корзина', onClick: () => setCartOpen(true) } })
   }
   const closeCart = () => {

@@ -1,7 +1,8 @@
 import clsx from 'clsx'
-import { LogIn } from 'lucide-react'
+import { LogIn, LogOut } from 'lucide-react'
 import { Link, NavLink } from 'react-router-dom'
 import { useAuth } from '@/auth/AuthContext'
+import { ROLES } from '@/lib/constants'
 import { Logo } from './Logo'
 
 export const PUBLIC_LINKS = [
@@ -10,9 +11,29 @@ export const PUBLIC_LINKS = [
   ['/market', 'Маркетплейс'],
 ]
 
+const initials = (name = '') => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase()
+
+/** Makes it obvious who is signed in on public pages: name + role, link to the cabinet, logout. */
+export function SignedInAs({ user, onLogout }) {
+  return (
+    <div className="flex items-center gap-1.5">
+      <Link to="/" title="Открыть кабинет" className="flex h-11 items-center gap-2.5 rounded-xl bg-white/5 pr-3 pl-1.5 hover:bg-white/10">
+        <span className="flex size-8 items-center justify-center rounded-lg bg-amber-300 text-xs font-bold text-slate-900">{initials(user.full_name)}</span>
+        <span className="hidden text-left leading-tight lg:block">
+          <span className="block max-w-40 truncate text-sm font-semibold text-white">{user.full_name}</span>
+          <span className="block text-[11px] text-slate-400">{ROLES[user.role] || user.role} · кабинет</span>
+        </span>
+      </Link>
+      <button type="button" onClick={onLogout} title="Выйти из аккаунта" className="flex size-11 cursor-pointer items-center justify-center rounded-xl bg-white/5 text-slate-300 hover:bg-white/10 hover:text-white">
+        <LogOut className="size-4.5" />
+      </button>
+    </div>
+  )
+}
+
 /** Header of the pages anyone can open without an account (view only). */
 export function PublicHeader() {
-  const { user } = useAuth()
+  const { user, logout } = useAuth()
   return (
     <header className="sticky top-0 z-30 border-b border-white/5 bg-night-950 text-white">
       <div className="mx-auto flex max-w-7xl items-center gap-4 px-4 py-3 sm:px-6">
@@ -26,7 +47,7 @@ export function PublicHeader() {
         </nav>
         <div className="ml-auto">
           {user ? (
-            <Link to="/" className="rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-slate-900">Кабинет</Link>
+            <SignedInAs user={user} onLogout={logout} />
           ) : (
             <Link to="/login" className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-slate-900">
               <LogIn className="size-4" /> Войти

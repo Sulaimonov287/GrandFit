@@ -34,8 +34,10 @@ def test_guest_can_browse_but_not_buy(client):
     p = client.get(f"{API}/public/shop/products").json()[0]
     assert client.get(f"{API}/public/shop/products/{p['id']}").status_code == 200
     r = client.post(f"{API}/public/shop/orders", json={**BUYER, "items": [{"product_id": p["id"]}], "payment": "on_pickup"})
-    assert r.status_code == 401 and "Войдите" in r.json()["detail"]
+    assert r.status_code == 401 and r.json()["detail"] == "Сначала войдите в систему"
     assert client.post(f"{API}/public/shop/orders/whatever/pay", json={"provider": "alif"}).status_code == 401
+    # even a half-filled form gets the same answer: sign in first
+    assert client.post(f"{API}/public/shop/orders", json={"buyer_name": "x"}).json()["detail"] == "Сначала войдите в систему"
 
 
 # ---------------------------------------------------------------- catalog
