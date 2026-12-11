@@ -14,7 +14,7 @@ import { AssignGroupModal, NutritionPlanView, PlanEditor, PlanHeader, TrainingPl
  *   showAthlete — show athlete name on each plan (coach overview)
  */
 export function PlansBoard({ athleteId, showAthlete = false }) {
-  const { user, isStaff } = useAuth()
+  const { user, isStaff, isHome } = useAuth()
   const navigate = useNavigate()
   const [kind, setKind] = useState('training')
   const [editing, setEditing] = useState(null) // null | 'new' | plan
@@ -54,7 +54,7 @@ export function PlansBoard({ athleteId, showAthlete = false }) {
           <EmptyState
             icon={kind === 'training' ? Dumbbell : Flame}
             title={kind === 'training' ? 'Программ тренировок пока нет' : 'Планов питания пока нет'}
-            description={isStaff ? 'Составьте индивидуальный план — спортсмен получит уведомление' : 'Тренер ещё не назначил план — вы можете составить свой'}
+            description={isStaff ? 'Составьте индивидуальный план — спортсмен получит уведомление' : isHome ? 'Планов пока нет — составьте свой или попросите AI-тренера' : 'Тренер ещё не назначил план — вы можете составить свой'}
             action={<Button icon={Plus} onClick={() => setEditing('new')}>Создать</Button>}
           />
         </Card>

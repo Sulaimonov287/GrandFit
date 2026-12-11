@@ -68,7 +68,7 @@ function Sidebar({ open, onClose }) {
           </button>
         </div>
 
-        {auth.user?.club && (
+        {auth.user?.club && !auth.isHome && (
           <div className="relative mx-4 mb-2 rounded-xl border border-white/5 bg-white/[0.03] px-3.5 py-2.5">
             <p className="text-[11px] font-medium tracking-wider text-slate-500 uppercase">Клуб</p>
             <div className="flex items-center justify-between gap-2">

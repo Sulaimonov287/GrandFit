@@ -57,6 +57,9 @@ export function AuthProvider({ children }) {
     [applyToken],
   )
 
+  /** «Тренируюсь дома»: the account works right away (no club, no approval). */
+  const registerHome = useCallback(async (payload) => applyToken((await api.post('/auth/register-home', payload)).data), [applyToken])
+
   /** Sends an application to open a club; the owner can log in after the platform admin approves it. */
   const registerClub = useCallback(async (payload) => (await api.post('/auth/register-club', payload)).data, [])
 
@@ -87,6 +90,7 @@ export function AuthProvider({ children }) {
       login,
       logout,
       registerClub,
+      registerHome,
       refresh: loadMe,
       actAsClub,
       actingClubId,
@@ -96,8 +100,9 @@ export function AuthProvider({ children }) {
       isOwner: role === 'club_admin' || superActing,
       isCoach: role === 'coach',
       isMember: role === 'athlete' || role === 'parent',
+      isHome: role === 'home_athlete', // trains on their own: plans, «Мой день», AI — no club features
     }
-  }, [user, loading, login, logout, registerClub, loadMe, actAsClub, actingClubId])
+  }, [user, loading, login, logout, registerClub, registerHome, loadMe, actAsClub, actingClubId])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

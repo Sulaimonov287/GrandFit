@@ -56,6 +56,12 @@ const STEPS = {
     { icon: MessagesSquare, color: 'from-amber-500 to-orange-500', title: 'Сообщения', text: 'Спортсмены и родители пишут вам в чат. Новые сообщения появляются мгновенно — с красным счётчиком в меню.' },
     ...COMMON_END,
   ],
+  home: [
+    { icon: Hand, color: 'from-brand-500 to-violet-500', title: 'Добро пожаловать!', text: 'Вы тренируетесь самостоятельно — GrandFit поможет составить план и не сбиться с пути.' },
+    { icon: Sun, color: 'from-amber-500 to-orange-500', title: 'Мой день', text: 'План на сегодня: упражнения, питание, вода, сон и вес. Отмечайте выполненное галочками.' },
+    { icon: Apple, color: 'from-emerald-500 to-teal-500', title: 'AI-тренер', text: 'Скажите цель — похудеть, набрать массу, стать сильнее — и получите программу тренировок дома и рацион питания.' },
+    ...COMMON_END,
+  ],
   member: [
     { icon: Hand, color: 'from-brand-500 to-violet-500', title: 'Добро пожаловать!', text: 'Это ваш личный кабинет в клубе. Здесь всё о тренировках — покажем, где что.' },
     { icon: UserRound, color: 'from-sky-500 to-cyan-500', title: 'Мой кабинет', text: 'Остаток занятий, срок абонемента и QR-код. Покажите QR на рецепции — посещение отметится автоматически.' },
@@ -73,7 +79,7 @@ export function Onboarding() {
   const [open, setOpen] = useState(false)
   const [step, setStep] = useState(0)
   const [dir, setDir] = useState(1)
-  const role = auth.isMember ? 'member' : auth.isCoach ? 'coach' : 'admin'
+  const role = auth.isHome ? 'home' : auth.isMember ? 'member' : auth.isCoach ? 'coach' : 'admin'
   const steps = STEPS[role]
 
   useEffect(() => {

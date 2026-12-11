@@ -1,8 +1,8 @@
 import clsx from 'clsx'
-import { ArrowRight, Briefcase, Building2, CheckCircle2, Dumbbell, Lock, Mail, MapPin, Phone, User } from 'lucide-react'
+import { ArrowRight, Briefcase, Building2, CalendarDays, CheckCircle2, Dumbbell, House, Lock, Mail, MapPin, Phone, User } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { api, errorMessage } from '@/api/client'
 import { useApi } from '@/api/hooks'
@@ -12,9 +12,80 @@ import { Button, Field, Input, Select, Textarea } from '@/components/ui'
 import { AuthShell } from './AuthShell'
 
 const MODES = [
-  { value: 'club', icon: Building2, title: 'Открыть клуб', text: 'Заявка администрации GrandFit' },
-  { value: 'coach', icon: Dumbbell, title: 'Я тренер', text: 'Заявка администратору клуба' },
+  { value: 'home', icon: House, title: 'Тренируюсь дома', text: 'Сразу, без клуба' },
+  { value: 'club', icon: Building2, title: 'Открыть клуб', text: 'Заявка в GrandFit' },
+  { value: 'coach', icon: Dumbbell, title: 'Я тренер', text: 'Заявка в клуб' },
 ]
+
+const GOALS = ['Похудеть', 'Набрать мышечную массу', 'Поддерживать форму', 'Стать сильнее', 'Стать выносливее']
+
+/** «Тренируюсь дома»: own account right away, then plans, «Мой день» and the AI coach. */
+function HomeForm() {
+  const { registerHome } = useAuth()
+  const navigate = useNavigate()
+  const [form, setForm] = useState({ full_name: '', email: '', password: '', gender: '', birth_date: '', goal: '' })
+  const [loading, setLoading] = useState(false)
+  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
+
+  const submit = async (e) => {
+    e.preventDefault()
+    setLoading(true)
+    try {
+      const user = await registerHome({ ...form, gender: form.gender || null, birth_date: form.birth_date || null, goal: form.goal || null })
+      toast.success(`Аккаунт создан, ${user.full_name.split(' ')[0]}! Начнём с плана.`)
+      navigate('/ai-coach', { replace: true })
+    } catch (err) {
+      toast.error(errorMessage(err))
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="space-y-4">
+      <Field label="Ваше имя" required>
+        <Input icon={User} required minLength={2} value={form.full_name} onChange={set('full_name')} placeholder="Имя Фамилия" autoComplete="name" />
+      </Field>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <Field label="Email" required>
+          <Input icon={Mail} type="email" required value={form.email} onChange={set('email')} placeholder="you@mail.com" autoComplete="email" />
+        </Field>
+        <Field label="Пароль" required hint="Не короче 6 символов">
+          <Input icon={Lock} type="password" required minLength={6} value={form.password} onChange={set('password')} placeholder="••••••" autoComplete="new-password" />
+        </Field>
+      </div>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <Field label="Пол" hint="Для расчёта калорий">
+          <div className="grid grid-cols-2 gap-2">
+            {[['male', 'Мужской'], ['female', 'Женский']].map(([v, label]) => (
+              <button key={v} type="button" onClick={() => setForm((f) => ({ ...f, gender: f.gender === v ? '' : v }))}
+                className={clsx('h-11 cursor-pointer rounded-xl border text-sm font-medium transition', form.gender === v ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300')}>
+                {label}
+              </button>
+            ))}
+          </div>
+        </Field>
+        <Field label="Дата рождения">
+          <Input icon={CalendarDays} type="date" value={form.birth_date} onChange={set('birth_date')} max={new Date().toISOString().slice(0, 10)} />
+        </Field>
+      </div>
+      <Field label="Ваша цель">
+        <div className="flex flex-wrap gap-2">
+          {GOALS.map((g) => (
+            <button key={g} type="button" onClick={() => setForm((f) => ({ ...f, goal: f.goal === g ? '' : g }))}
+              className={clsx('cursor-pointer rounded-full border px-3 py-1.5 text-[13px] font-medium transition', form.goal === g ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300')}>
+              {g}
+            </button>
+          ))}
+        </div>
+      </Field>
+      <Button type="submit" size="lg" className="w-full" loading={loading} iconRight={ArrowRight}>
+        Создать аккаунт
+      </Button>
+      <p className="text-center text-xs text-slate-500">Дальше AI-тренер составит программу тренировок дома и план питания под вашу цель.</p>
+    </form>
+  )
+}
 
 function ClubForm({ onDone }) {
   const { registerClub } = useAuth()
@@ -182,7 +253,8 @@ function Sent({ info }) {
 }
 
 export default function Register() {
-  const [mode, setMode] = useState('club')
+  const [params] = useSearchParams()
+  const [mode, setMode] = useState(() => (MODES.some((m) => m.value === params.get('mode')) ? params.get('mode') : 'home'))
   const [sent, setSent] = useState(null)
 
   return (
@@ -192,31 +264,31 @@ export default function Register() {
       ) : (
         <>
           <h1 className="font-display text-[30px] leading-tight font-extrabold tracking-[-0.03em] text-slate-900">Регистрация</h1>
-          <p className="mt-1.5 text-sm text-slate-500">Клубы и тренеры подключаются по заявке. Спортсменов и родителей регистрирует тренер или администратор клуба.</p>
+          <p className="mt-1.5 text-sm text-slate-500">Тренируетесь сами — аккаунт откроется сразу. Клубы и тренеры подключаются по заявке, а спортсменов клуба регистрирует тренер.</p>
 
-          <div className="mt-6 grid grid-cols-2 gap-2">
+          <div className="mt-6 grid grid-cols-3 gap-2">
             {MODES.map((m) => (
               <button
                 key={m.value}
                 type="button"
                 onClick={() => setMode(m.value)}
                 className={clsx(
-                  'relative flex cursor-pointer flex-col items-start justify-start rounded-2xl border p-3.5 text-left transition-colors',
+                  'relative flex cursor-pointer flex-col items-start justify-start rounded-2xl border p-3 text-left transition-colors sm:p-3.5',
                   mode === m.value ? 'border-slate-900 text-slate-900' : 'border-slate-200 text-slate-600 hover:border-slate-300',
                 )}
               >
                 {mode === m.value && <motion.span layoutId="reg-mode" className="absolute inset-0 rounded-2xl bg-slate-50 ring-1 ring-slate-900" transition={{ type: 'spring', stiffness: 400, damping: 34 }} />}
                 <m.icon className="relative size-5" />
-                <p className="relative mt-2 text-sm font-semibold">{m.title}</p>
-                <p className="relative text-xs text-slate-500">{m.text}</p>
+                <p className="relative mt-2 text-[13px] leading-tight font-semibold sm:text-sm">{m.title}</p>
+                <p className="relative mt-0.5 text-[11px] leading-tight text-slate-500 sm:text-xs">{m.text}</p>
               </button>
             ))}
           </div>
 
           <div className="mt-6">
             <AnimatePresence mode="wait" initial={false}>
-              <motion.div key={mode} initial={{ opacity: 0, x: mode === 'coach' ? 16 : -16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.25, ease: EASE_OUT }}>
-                {mode === 'club' ? <ClubForm onDone={setSent} /> : <CoachForm onDone={setSent} />}
+              <motion.div key={mode} initial={{ opacity: 0, x: mode === 'home' ? -16 : 16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.25, ease: EASE_OUT }}>
+                {mode === 'home' ? <HomeForm /> : mode === 'club' ? <ClubForm onDone={setSent} /> : <CoachForm onDone={setSent} />}
               </motion.div>
             </AnimatePresence>
           </div>

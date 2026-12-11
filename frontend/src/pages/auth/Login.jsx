@@ -14,6 +14,7 @@ const DEMO = [
   { email: 'coach@grandfit.app', label: 'Тренер' },
   { email: 'athlete@grandfit.app', label: 'Спортсмен' },
   { email: 'parent@grandfit.app', label: 'Родитель' },
+  { email: 'home@grandfit.app', label: 'Дома' },
   { email: 'super@grandfit.app', label: 'Super Admin' },
 ]
 
@@ -92,8 +93,12 @@ export default function Login() {
 
       <p className="mt-6 text-center text-sm text-slate-500">
         Ещё нет аккаунта?{' '}
-        <Link to="/register" className="font-semibold text-brand-600 hover:text-brand-700">
-          Зарегистрировать клуб
+        <Link to="/register?mode=home" className="font-semibold text-brand-600 hover:text-brand-700">
+          Тренируюсь дома
+        </Link>
+        {' · '}
+        <Link to="/register?mode=club" className="font-semibold text-brand-600 hover:text-brand-700">
+          Открыть клуб
         </Link>
       </p>
 

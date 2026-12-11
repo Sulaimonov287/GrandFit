@@ -31,7 +31,7 @@ import {
 
 /**
  * Navigation with role-based visibility.
- * roles: 'admin' (club_admin/manager), 'coach', 'member' (athlete/parent), 'super'
+ * roles: 'admin' (club_admin/manager), 'coach', 'member' (athlete/parent), 'home' (trains at home, no club), 'super'
  * badge: key of a live counter rendered next to the item (e.g. unread chat messages)
  */
 export const NAV = [
@@ -40,9 +40,9 @@ export const NAV = [
     items: [
       { to: '/', label: 'Дашборд', icon: LayoutDashboard, hint: 'Главные цифры клуба за сегодня', roles: ['admin', 'coach'] },
       { to: '/cabinet', label: 'Мой кабинет', icon: UserRound, hint: 'Абонемент, QR-пропуск, группы', roles: ['member'] },
-      { to: '/my-day', label: 'Мой день', icon: Sun, hint: 'План дня, вода, сон, питание', roles: ['member'] },
-      { to: '/my-plans', label: 'Тренировки и питание', icon: Apple, hint: 'Программы и рацион от тренера', roles: ['member'] },
-      { to: '/ai-coach', label: 'AI-тренер', icon: Sparkles, hint: 'План питания и тренировок под вашу цель', roles: ['member'], tag: 'AI' },
+      { to: '/my-day', label: 'Мой день', icon: Sun, hint: 'План дня, вода, сон, питание', roles: ['member', 'home'] },
+      { to: '/my-plans', label: 'Тренировки и питание', icon: Apple, hint: 'Программы тренировок и рацион', roles: ['member', 'home'] },
+      { to: '/ai-coach', label: 'AI-тренер', icon: Sparkles, hint: 'План питания и тренировок под вашу цель', roles: ['member', 'home'], tag: 'AI' },
       { to: '/schedule', label: 'Расписание', icon: CalendarDays, hint: 'Календарь всех занятий', roles: ['admin', 'coach', 'member'] },
       { to: '/ai-coach', label: 'AI-ассистент', icon: Bot, hint: 'Тренировка на день или программа для спортсменов', roles: ['admin', 'coach'], tag: 'AI' },
       { to: '/attendance', label: 'Посещаемость', icon: QrCode, hint: 'Отметить, кто пришёл', roles: ['admin', 'coach'] },
@@ -84,7 +84,7 @@ export const NAV = [
       { to: '/platform/clubs', label: 'Клубы', icon: Building2, roles: ['super'], badge: 'clubApplications' },
       { to: '/platform/users', label: 'Пользователи', icon: UserCog, roles: ['super'] },
       { to: '/public-page', label: 'Публичная страница', icon: Globe, hint: 'Ссылка для новых клиентов', advanced: true, roles: ['admin'] },
-      { to: '/market', label: 'Маркетплейс', icon: Store, hint: 'Товары всех клубов GrandFit', roles: ['admin', 'coach', 'member'] },
+      { to: '/market', label: 'Маркетплейс', icon: Store, hint: 'Товары всех клубов GrandFit', roles: ['admin', 'coach', 'member', 'home'] },
       { to: '/my-products', label: 'Мои товары', icon: Tag, hint: 'Продать свой товар через маркетплейс', roles: ['admin', 'coach', 'member'] },
     ],
   },
@@ -96,6 +96,7 @@ export function navFor(auth, { simple = false } = {}) {
   if (auth.isAdmin) scopes.add('admin')
   if (auth.isCoach) scopes.add('coach')
   if (auth.isMember) scopes.add('member')
+  if (auth.isHome) scopes.add('home')
   if (auth.isSuper && !auth.actingClubId) scopes.add('super')
   if (auth.isSuper && auth.actingClubId) scopes.add('admin')
   return NAV.map((s) => ({

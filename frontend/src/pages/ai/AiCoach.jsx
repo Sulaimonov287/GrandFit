@@ -83,7 +83,7 @@ function Section({ title, children }) {
 const num = (v) => (v === '' || v == null ? null : Number(v))
 
 export default function AiCoach() {
-  const { isStaff } = useAuth()
+  const { isStaff, isHome } = useAuth()
   const { data: status } = useApi('ai-coach', '/ai-coach/status')
   const member = useAthletePicker()
   const { groupOptions } = useRefs()
@@ -106,7 +106,7 @@ export default function AiCoach() {
     focus: isStaff ? ['legs'] : [],
     level: 'beginner',
     duration_min: 60,
-    equipment: 'gym',
+    equipment: isHome ? 'home' : 'gym',
     meals_per_day: 4,
     restrictions: '',
     wish: '',

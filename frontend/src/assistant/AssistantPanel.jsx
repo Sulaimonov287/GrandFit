@@ -28,6 +28,7 @@ const TOOL_LABELS = {
 }
 
 const SUGGESTIONS = {
+  home: ['Составь мне тренировку дома на сегодня', 'Какой у меня план питания?', 'Добавь в рацион банан на перекус', 'Я выпил 2 стакана воды', 'Запиши вес 72 кг'],
   member: ['Когда моя следующая тренировка?', 'Сколько занятий осталось в абонементе?', 'Добавь в рацион банан на перекус', 'Я выпил 2 стакана воды', 'Как написать тренеру?'],
   coach: ['Какие у меня занятия на этой неделе?', 'Найди спортсмена Каримов', 'Как зарегистрировать спортсмена в мою группу?', 'Как отметить посещаемость?'],
   admin: ['Как дела в клубе сегодня?', 'У кого скоро закончатся абонементы?', 'Как принять заявку тренера?', 'Как подключить почту Gmail?'],
@@ -149,7 +150,7 @@ export function AssistantPanel({ open, onClose }) {
     refetchInterval: (q) => (q.state.data?.mode === 'claude' ? false : 15_000),
   })
   const { data: history = [], refetch: refetchHistory } = useApi('assistant-history', open && view === 'history' ? '/assistant/conversations' : null)
-  const role = auth.isMember ? 'member' : auth.isCoach ? 'coach' : 'admin'
+  const role = auth.isHome ? 'home' : auth.isMember ? 'member' : auth.isCoach ? 'coach' : 'admin'
 
   useEffect(() => {
     if (open) setTimeout(() => inputRef.current?.focus(), 250)
@@ -278,7 +279,7 @@ export function AssistantPanel({ open, onClose }) {
                     <p className="font-display text-[26px] leading-tight font-extrabold tracking-[-0.03em] text-slate-900">
                       {firstName}, чем помочь?
                     </p>
-                    <p className="mt-2 text-sm text-slate-500">Спросите про расписание, абонемент, клуб, где что находится — или попросите что-то сделать.</p>
+                    <p className="mt-2 text-sm text-slate-500">{auth.isHome ? 'Спросите про тренировки дома, питание, вес и прогресс — или попросите составить план.' : 'Спросите про расписание, абонемент, клуб, где что находится — или попросите что-то сделать.'}</p>
                   </motion.div>
                   {status?.mode === 'local' && auth.isAdmin && <SetupCard />}
                   <div className="mt-6 space-y-2">

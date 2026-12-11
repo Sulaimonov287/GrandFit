@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { Briefcase, Dumbbell, Flame, Lock, Shield, Users } from 'lucide-react'
+import { Briefcase, Dumbbell, Flame, House, Lock, Shield, Users } from 'lucide-react'
 import { useAuth } from '@/auth/AuthContext'
 import { ROLES } from '@/lib/constants'
 
@@ -10,6 +10,7 @@ export const ROLE_META = {
   coach: { icon: Dumbbell, color: 'bg-emerald-400 text-[#111318]', text: 'Свои группы и спортсмены' },
   athlete: { icon: Flame, color: 'bg-orange-400 text-[#111318]', text: 'Личный кабинет спортсмена' },
   parent: { icon: Users, color: 'bg-violet-400 text-[#111318]', text: 'Кабинет родителя' },
+  home_athlete: { icon: House, color: 'bg-teal-400 text-[#111318]', text: 'Тренировки и питание дома' },
 }
 
 /**

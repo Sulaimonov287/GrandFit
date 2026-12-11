@@ -12,6 +12,7 @@ import {
   CreditCard,
   Dumbbell,
   Flame,
+  House,
   LayoutGrid,
   Menu,
   MessagesSquare,
@@ -363,7 +364,7 @@ function Hero({ stats }) {
           <motion.button
             whileHover={{ y: -2 }}
             whileTap={{ scale: 0.97 }}
-            onClick={() => navigate('/register')}
+            onClick={() => navigate('/register?mode=club')}
             className="group inline-flex cursor-pointer items-center gap-2 bg-white px-8 py-4 text-[12px] font-bold tracking-[0.2em] text-night-950 uppercase shadow-[0_0_40px_-8px_rgba(255,255,255,0.5)]"
           >
             Открыть клуб <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
@@ -376,6 +377,9 @@ function Hero({ stats }) {
           >
             Демо-доступ
           </motion.button>
+          <Link to="/register?mode=home" className="basis-full text-center text-sm text-slate-400 transition hover:text-white">
+            Тренируетесь сами, дома? <span className="font-semibold text-gold-300 underline-offset-4 hover:underline">Создайте аккаунт — AI-тренер составит план →</span>
+          </Link>
         </motion.div>
       </motion.div>
 
@@ -778,6 +782,7 @@ const ROLES = [
   { key: 'coach', icon: Dumbbell, label: 'Тренер', points: ['Своё расписание и группы', 'Отметка посещаемости за секунды', 'Программы тренировок и рационы', 'Статистика и рейтинги спортсменов'] },
   { key: 'athlete', icon: Flame, label: 'Спортсмен', points: ['QR-пропуск и остаток занятий', 'Дни и часы тренировок своей группы', '«Мой день»: план, питание, самочувствие', 'Чат с тренером'] },
   { key: 'parent', icon: Users, label: 'Родитель', points: ['Несколько детей в одном кабинете', 'Посещаемость и пропуски', 'Абонементы и оплаты', 'Связь с тренером ребёнка'] },
+  { key: 'home', icon: House, label: 'Тренируюсь дома', points: ['Регистрация за минуту, без клуба', 'AI-тренер: программа тренировок дома и рацион под цель', '«Мой день»: упражнения, питание, вода, сон и вес', 'AI-ассистент отвечает на вопросы и ведёт дневник'] },
 ]
 
 function Roles() {
@@ -850,7 +855,7 @@ function Pricing({ plans }) {
                   ))}
                 </ul>
                 <button
-                  onClick={() => navigate('/register')}
+                  onClick={() => navigate('/register?mode=club')}
                   className={clsx(
                     'mt-8 cursor-pointer py-3.5 text-[11.5px] font-bold tracking-[0.2em] uppercase transition',
                     i === featured ? 'bg-gradient-to-r from-gold-300 to-gold-500 text-night-950 hover:brightness-110' : 'border border-white/15 text-white hover:border-white/40',
@@ -921,7 +926,7 @@ function Cta({ featured }) {
         </h2>
         <p className="mx-auto mt-5 max-w-xl text-slate-400">Создайте клуб за минуту или посмотрите живую демо-версию с реальными данными.</p>
         <div className="mt-10 flex flex-wrap justify-center gap-4">
-          <button onClick={() => navigate('/register')} className="cursor-pointer bg-white px-8 py-4 text-[12px] font-bold tracking-[0.2em] text-night-950 uppercase transition hover:-translate-y-0.5">
+          <button onClick={() => navigate('/register?mode=club')} className="cursor-pointer bg-white px-8 py-4 text-[12px] font-bold tracking-[0.2em] text-night-950 uppercase transition hover:-translate-y-0.5">
             Подать заявку на клуб
           </button>
           {featured && (
@@ -958,7 +963,8 @@ function Footer() {
           <p className="eyebrow mb-4 text-slate-300">Аккаунт</p>
           <ul className="space-y-2.5">
             <li><Link to="/login" className="transition hover:text-white">Вход</Link></li>
-            <li><Link to="/register" className="transition hover:text-white">Регистрация клуба</Link></li>
+            <li><Link to="/register?mode=club" className="transition hover:text-white">Регистрация клуба</Link></li>
+            <li><Link to="/register?mode=home" className="transition hover:text-white">Тренируюсь дома</Link></li>
             <li><a href="/docs" className="transition hover:text-white">API документация</a></li>
           </ul>
         </div>

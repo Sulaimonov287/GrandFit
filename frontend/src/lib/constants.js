@@ -7,6 +7,7 @@ export const ROLES = {
   coach: 'Тренер',
   athlete: 'Спортсмен',
   parent: 'Родитель',
+  home_athlete: 'Тренируюсь дома',
 }
 
 export const SPORT_TYPES = {
