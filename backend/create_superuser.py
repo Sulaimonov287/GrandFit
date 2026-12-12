@@ -7,6 +7,7 @@ If the email already exists, the account becomes a super admin and gets the new 
 
 import sys
 
+from email_validator import EmailNotValidError, validate_email
 from sqlalchemy import select
 
 from app.core.database import SessionLocal
@@ -20,6 +21,10 @@ def main() -> None:
         sys.exit(__doc__)
     email, password = sys.argv[1].strip().lower(), sys.argv[2]
     name = sys.argv[3] if len(sys.argv) > 3 else "Администратор платформы"
+    try:
+        validate_email(email, check_deliverability=False)
+    except EmailNotValidError as e:
+        sys.exit(f"Неверный email: {e}")
     if len(password) < 6:
         sys.exit("Пароль должен быть не короче 6 символов")
     with SessionLocal() as db:
