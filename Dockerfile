@@ -17,6 +17,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     UPLOAD_DIR=/data/uploads \
     EMAIL_OUTBOX_DIR=/data/outbox \
     PAYMENTS_SANDBOX=false
+RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*
 WORKDIR /app/backend
 COPY backend/requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
@@ -26,5 +27,4 @@ COPY --from=web /web/dist /app/frontend/dist
 RUN chmod +x docker-entrypoint.sh && mkdir -p /data
 VOLUME ["/data"]
 EXPOSE 8000
-HEALTHCHECK --interval=30s --timeout=5s --start-period=20s CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/', timeout=4)"
 ENTRYPOINT ["./docker-entrypoint.sh"]
