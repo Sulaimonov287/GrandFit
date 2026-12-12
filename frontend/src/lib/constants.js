@@ -101,5 +101,5 @@ export const WEEKDAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
 export const toOptions = (obj) =>
   Object.entries(obj).map(([value, v]) => ({ value, label: typeof v === 'string' ? v : v.label }))
 
-// Demo accounts (password demo1234) exist only in local/demo databases; the server build sets VITE_DEMO=0
-export const SHOW_DEMO = import.meta.env.VITE_DEMO !== '0'
+// Demo accounts (password demo1234) exist only after seed.py; build with VITE_DEMO=1 to show them
+export const SHOW_DEMO = import.meta.env.VITE_DEMO === '1'

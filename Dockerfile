@@ -6,7 +6,6 @@ WORKDIR /web
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
 COPY frontend/ ./
-ENV VITE_DEMO=0
 RUN npm run build
 
 # ---- 2. backend
