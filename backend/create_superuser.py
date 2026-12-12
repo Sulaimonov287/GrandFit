@@ -1,8 +1,9 @@
 """Create (or update) a platform super admin.
 
-    python create_superuser.py <email> <password> ["Full name"]
+    python create_superuser.py <email> <password> ["Full name"] [--if-missing]
 
-If the email already exists, the account becomes a super admin and gets the new password.
+If the email already exists, the account becomes a super admin and gets the new password
+(with --if-missing an existing account is left untouched).
 """
 
 import sys
@@ -17,6 +18,8 @@ from app.models import User
 
 
 def main() -> None:
+    if_missing = "--if-missing" in sys.argv
+    sys.argv = [a for a in sys.argv if a != "--if-missing"]
     if len(sys.argv) < 3:
         sys.exit(__doc__)
     email, password = sys.argv[1].strip().lower(), sys.argv[2]
@@ -30,6 +33,9 @@ def main() -> None:
     with SessionLocal() as db:
         user = db.scalar(select(User).where(User.email == email))
         created = user is None
+        if not created and if_missing:
+            print(f"{email} already exists, left unchanged")
+            return
         if created:
             user = User(email=email, full_name=name)
             db.add(user)
