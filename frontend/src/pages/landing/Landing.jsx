@@ -36,6 +36,7 @@ import { useApi } from '@/api/hooks'
 import { LogoMark } from '@/components/layout/Logo'
 import { AnimatedNumber, EASE_OUT } from '@/components/motion'
 import { fmtTime, humanDay } from '@/lib/format'
+import { SHOW_DEMO } from '@/lib/constants'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
 
 const SPORT_ICON = { combat: Swords, team: Volleyball, cyclic: Waves, fitness: Dumbbell, other: Activity }
@@ -375,7 +376,7 @@ function Hero({ stats }) {
             onClick={() => navigate('/login')}
             className="inline-flex cursor-pointer items-center gap-2 border border-white/20 px-8 py-4 text-[12px] font-bold tracking-[0.2em] text-white uppercase transition hover:border-white/50 hover:bg-white/[0.04]"
           >
-            Демо-доступ
+            {SHOW_DEMO ? 'Демо-доступ' : 'Войти'}
           </motion.button>
           <Link to="/register?mode=home" className="basis-full text-center text-sm text-slate-400 transition hover:text-white">
             Тренируетесь сами, дома? <span className="font-semibold text-gold-300 underline-offset-4 hover:underline">Создайте аккаунт — AI-тренер составит план →</span>

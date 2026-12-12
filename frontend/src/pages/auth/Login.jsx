@@ -8,6 +8,7 @@ import { homeFor } from '@/auth/home'
 import { useAuth } from '@/auth/AuthContext'
 import { Button, Field, Input } from '@/components/ui'
 import { AuthShell } from './AuthShell'
+import { SHOW_DEMO } from '@/lib/constants'
 
 const DEMO = [
   { email: 'admin@grandfit.app', label: 'Владелец' },
@@ -102,6 +103,7 @@ export default function Login() {
         </Link>
       </p>
 
+      {SHOW_DEMO && (
       <div className="mt-10 rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 p-4">
         <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">Демо-доступ · пароль demo1234</p>
         <div className="mt-3 flex flex-wrap gap-2">
@@ -117,6 +119,7 @@ export default function Login() {
           ))}
         </div>
       </div>
+      )}
     </AuthShell>
   )
 }

@@ -20,7 +20,7 @@ def main() -> None:
     if len(sys.argv) < 3:
         sys.exit(__doc__)
     email, password = sys.argv[1].strip().lower(), sys.argv[2]
-    name = sys.argv[3] if len(sys.argv) > 3 else "Администратор платформы"
+    name = sys.argv[3] if len(sys.argv) > 3 else "Администратор"
     try:
         validate_email(email, check_deliverability=False)
     except EmailNotValidError as e:
@@ -33,6 +33,8 @@ def main() -> None:
         if created:
             user = User(email=email, full_name=name)
             db.add(user)
+        elif len(sys.argv) > 3:
+            user.full_name = name
         user.role, user.club_id, user.is_active = Role.super_admin, None, True
         user.hashed_password = hash_password(password)
         db.commit()
