@@ -206,14 +206,14 @@ export default function TournamentDetail() {
             <DataTable
               rows={standings.map((s, i) => ({ ...s, id: s.participant.id, place: i + 1 }))}
               columns={[
-                { key: 'place', header: '#', render: (r) => <span className={clsx('font-bold', r.place === 1 ? 'text-amber-600' : 'text-slate-500')}>{r.place}</span> },
-                { key: 'name', header: 'Участник', render: (r) => <span className="font-medium text-slate-900">{r.participant.name}</span> },
-                { key: 'played', header: 'И', align: 'right' },
-                { key: 'wins', header: 'В', align: 'right' },
-                { key: 'draws', header: 'Н', align: 'right' },
-                { key: 'losses', header: 'П', align: 'right' },
-                { key: 'diff', header: 'Мячи', align: 'right', render: (r) => `${r.scored}:${r.conceded}` },
-                { key: 'points', header: 'О', align: 'right', render: (r) => <b className="text-slate-900">{r.points}</b> },
+                { key: 'place', header: '#', mobileLabel: 'Место', render: (r) => <span className={clsx('font-bold', r.place === 1 ? 'text-amber-600' : 'text-slate-500')}>{r.place}</span> },
+                { key: 'name', header: 'Участник', mobilePrimary: true, render: (r) => <span className="font-medium text-slate-900">{r.participant.name}</span> },
+                { key: 'played', header: 'И', mobileLabel: 'Игры', align: 'right' },
+                { key: 'wins', header: 'В', mobileLabel: 'Победы', align: 'right' },
+                { key: 'draws', header: 'Н', mobileLabel: 'Ничьи', align: 'right' },
+                { key: 'losses', header: 'П', mobileLabel: 'Поражения', align: 'right' },
+                { key: 'diff', header: 'Мячи', mobileLabel: 'Забито : пропущено', align: 'right', render: (r) => `${r.scored}:${r.conceded}` },
+                { key: 'points', header: 'О', mobileLabel: 'Очки', align: 'right', render: (r) => <b className="text-slate-900">{r.points}</b> },
               ]}
             />
           </Card>

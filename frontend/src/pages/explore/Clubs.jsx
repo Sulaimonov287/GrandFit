@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useApi } from '@/api/hooks'
 import { GuestNote, PublicHeader } from '@/components/layout/PublicHeader'
-import { Card, EmptyState, SearchInput, Skeleton } from '@/components/ui'
+import { Card, EmptyState, SearchInput, Skeleton, ScrollRow } from '@/components/ui'
 import { pluralize } from '@/lib/format'
 
 const fmt = (v, cur) => `${new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 }).format(v)} ${cur}`
@@ -41,13 +41,13 @@ export default function Clubs() {
           <GuestNote>Вы смотрите как гость. Записаться, купить или написать тренеру можно после входа.</GuestNote>
           <SearchInput value={q} onChange={setQ} placeholder="Название клуба" className="max-w-md" />
           {directions.length > 1 && (
-            <div className="flex gap-2 overflow-x-auto pb-1">
+            <ScrollRow className="flex gap-2 pb-1">
               {['', ...directions].map((d) => (
                 <button key={d || 'all'} onClick={() => setDir(d)} className={`shrink-0 cursor-pointer rounded-full border px-3.5 py-1.5 text-sm font-medium transition ${dir === d ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'}`}>
                   {d || 'Все направления'}
                 </button>
               ))}
-            </div>
+            </ScrollRow>
           )}
         </div>
 

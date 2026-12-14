@@ -198,7 +198,7 @@ function WaterTracker({ value, target, onChange }) {
           <p className="flex items-center gap-1.5 text-sm font-semibold text-slate-900"><Droplet className="size-4 text-sky-500" /> Вода</p>
           <p className="mt-0.5 text-xs text-slate-500">цель {(target / 1000).toFixed(1)} л</p>
         </div>
-        <p className="text-2xl font-bold text-sky-600 tabular-nums">{(value / 1000).toFixed(2)}<span className="text-sm font-medium text-slate-400"> л</span></p>
+        <p className="text-2xl font-bold text-sky-600 tabular-nums">{num(value / 1000, 2)}<span className="text-sm font-medium text-slate-400"> л</span></p>
       </div>
       <div className="mt-4 grid grid-cols-8 gap-1.5">
         {Array.from({ length: glasses }).map((_, i) => {

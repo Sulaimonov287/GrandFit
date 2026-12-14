@@ -19,3 +19,4 @@ export {
   Tabs,
 } from './Misc'
 export { ConfirmDialog, Modal } from './Modal'
+export { ScrollRow } from './ScrollRow'

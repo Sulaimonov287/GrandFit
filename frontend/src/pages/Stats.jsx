@@ -280,7 +280,7 @@ function Leaderboard({ templates }) {
                       ? 'bg-slate-200 text-slate-700'
                       : r.place === 3
                         ? 'bg-orange-100 text-orange-700'
-                        : 'text-slate-500',
+                        : 'bg-slate-100 text-slate-600',
                 )}
               >
                 {r.place <= 3 ? <Medal className="size-3.5" /> : r.place}

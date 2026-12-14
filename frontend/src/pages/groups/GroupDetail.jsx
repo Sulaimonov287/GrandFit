@@ -6,7 +6,7 @@ import { useApi, useApiMutation } from '@/api/hooks'
 import { useRefs } from '@/api/refs'
 import { Avatar, Badge, Button, Card, CardHeader, ConfirmDialog, DataTable, FormModal, KeyValue, Select, Spinner } from '@/components/ui'
 import { GROUP_LEVELS, MEMBER_ROLES, toOptions, WEEKDAYS } from '@/lib/constants'
-import { age, fmtDate, isoDate } from '@/lib/format'
+import { age, ageRange, fmtDate, isoDate } from '@/lib/format'
 import { groupFields } from './groupFields'
 
 const ROLE_TONE = { captain: 'amber', main: 'green', reserve: 'slate', member: 'brand' }
@@ -142,7 +142,7 @@ export default function GroupDetail() {
             <KeyValue label="Тренер">{refs.coachById[g.coach_id]?.full_name}</KeyValue>
             <KeyValue label="Филиал">{refs.branchById[g.branch_id]?.name}</KeyValue>
             <KeyValue label="Зал">{refs.hallById[g.hall_id]?.name}</KeyValue>
-            <KeyValue label="Возраст">{g.age_min || g.age_max ? `${g.age_min ?? 0}–${g.age_max ?? '∞'}` : 'Любой'}</KeyValue>
+            <KeyValue label="Возраст">{ageRange(g.age_min, g.age_max) || 'Любой'}</KeyValue>
             <KeyValue label="Тип">{g.is_team ? 'Команда' : 'Группа'}</KeyValue>
             <KeyValue label="Описание">{g.description}</KeyValue>
           </div>

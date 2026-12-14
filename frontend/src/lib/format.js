@@ -30,6 +30,20 @@ export const humanDay = (v) => {
   return format(d, 'EEEE, d MMM', { locale: dateLocale() })
 }
 
+/** Group age limits in words: «10–15 лет», «от 16 лет», «до 12 лет». */
+export const ageRange = (min, max) => {
+  if (min && max) return `${min}–${max} ${pluralize(max, ['год', 'года', 'лет'])}`
+  if (min) return `от ${min} ${pluralize(min, ['года', 'лет', 'лет'])}`
+  if (max) return `до ${max} ${pluralize(max, ['года', 'лет', 'лет'])}`
+  return null
+}
+/** Like humanDay, but short enough for a narrow column: «Сегодня», «Завтра», «пт, 18 дек.» */
+export const shortDay = (v) => {
+  const d = toDate(v)
+  if (isToday(d)) return 'Сегодня'
+  if (isTomorrow(d)) return 'Завтра'
+  return format(d, 'EEEEEE, d MMM', { locale: dateLocale() })
+}
 export const age = (birth) => (birth ? differenceInYears(new Date(), toDate(birth)) : null)
 
 export const pluralize = (n, [one, few, many]) => {

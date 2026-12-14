@@ -4,6 +4,7 @@ import { motion } from 'motion/react'
 import { useId } from 'react'
 import { initials } from '@/lib/format'
 import { AnimatedNumber, EASE_OUT, fadeUp, SPRING } from '../motion'
+import { useScrollFade } from './scrollFade'
 
 const TONES = {
   green: 'bg-emerald-50 text-emerald-700 ring-emerald-600/15',
@@ -194,11 +195,14 @@ export function StatCard({ label, value, format, icon: Icon, tone = 'brand', del
 
 export function Tabs({ tabs, value, onChange, className }) {
   const id = useId()
+  const fade = useScrollFade(value)
   return (
-    <div className={clsx('flex gap-0.5 overflow-x-auto border-b border-slate-200 [scrollbar-width:none] sm:gap-1 [&::-webkit-scrollbar]:hidden', className)}>
+    <div ref={fade.ref} style={fade.style} role="tablist" className={clsx('flex gap-0.5 overflow-x-auto border-b border-slate-200 [scrollbar-width:none] sm:gap-1 [&::-webkit-scrollbar]:hidden', className)}>
       {tabs.map((t) => (
         <button
           key={t.value}
+          role="tab"
+          aria-selected={value === t.value}
           onClick={() => onChange(t.value)}
           className={clsx(
             'relative flex shrink-0 cursor-pointer items-center gap-1.5 px-3 py-2.5 text-[13px] font-medium whitespace-nowrap transition-colors sm:gap-2 sm:px-3.5 sm:text-sm',

@@ -87,7 +87,7 @@ export default function App() {
         <Route path="/welcome" element={<Landing />} />
         {/* open to guests: view only */}
         <Route path="/clubs" element={<ClubsDirectory />} />
-        <Route path="/coaches" element={<CoachesDirectory />} />
+        <Route path="/trainers" element={<CoachesDirectory />} />
         <Route path="/market" element={<Shop />} />
         <Route path="/market/order/:token" element={<OrderPage />} />
         <Route path="/market/product/:id" element={<ProductPage />} />

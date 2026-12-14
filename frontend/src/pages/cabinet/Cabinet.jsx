@@ -8,12 +8,12 @@ import { useApi } from '@/api/hooks'
 import { useAuth } from '@/auth/AuthContext'
 import { AthleteStats } from '@/components/AthleteStats'
 import { Stagger } from '@/components/motion'
-import { Avatar, Card, CardHeader, EmptyState, Progress, Spinner, StatCard, StatusBadge, Tabs } from '@/components/ui'
+import { Avatar, Card, CardHeader, EmptyState, Progress, Spinner, StatCard, StatusBadge, Tabs, ScrollRow } from '@/components/ui'
 import { SUB_STATUS } from '@/lib/constants'
 import { MyGroups } from './MyGroups'
 import { OnlinePay } from './OnlinePay'
 import { MyOrders } from '@/pages/market/MyOrders'
-import { fmtDate, fmtTime, humanDay, money } from '@/lib/format'
+import { fmtDate, fmtTime, money, shortDay } from '@/lib/format'
 
 function AthleteView({ data }) {
   const [params] = useSearchParams()
@@ -61,12 +61,12 @@ function AthleteView({ data }) {
               {data.upcoming_sessions.length === 0 && <EmptyState icon={CalendarDays} title="Нет запланированных занятий" />}
               {data.upcoming_sessions.map((s) => (
                 <div key={s.id} className="flex items-center gap-4 rounded-xl px-3 py-3 hover:bg-slate-50">
-                  <div className="w-24">
-                    <p className="text-xs font-medium text-slate-500 capitalize">{humanDay(s.start_at)}</p>
-                    <p className="font-bold text-slate-900">{fmtTime(s.start_at)}</p>
+                  <div className="w-28 shrink-0">
+                    <p className="truncate text-xs font-medium text-slate-500 first-letter:uppercase">{shortDay(s.start_at)}</p>
+                    <p className="font-bold text-slate-900 tabular-nums">{fmtTime(s.start_at)}</p>
                   </div>
-                  <div className="flex-1">
-                    <p className="font-medium text-slate-800">{s.title}</p>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-medium text-slate-800">{s.title}</p>
                     <p className="text-xs text-slate-500">до {fmtTime(s.end_at)}</p>
                   </div>
                 </div>
@@ -137,7 +137,7 @@ export default function Cabinet() {
       )}
 
       {data.length > 1 && (
-        <div className="flex gap-3 overflow-x-auto">
+        <ScrollRow className="flex gap-3">
           {data.map((d, i) => (
             <button
               key={d.athlete.id}
@@ -154,7 +154,7 @@ export default function Cabinet() {
               </div>
             </button>
           ))}
-        </div>
+        </ScrollRow>
       )}
       {current && <AthleteView key={current.athlete.id} data={current} />}
     </div>

@@ -7,6 +7,7 @@ import { useRefs } from '@/api/refs'
 import { useAuth } from '@/auth/AuthContext'
 import { Badge, Button, Card, EmptyState, FormModal, PageHeader, Progress, SearchInput, Select, Spinner } from '@/components/ui'
 import { GROUP_LEVELS } from '@/lib/constants'
+import { ageRange } from '@/lib/format'
 import { groupFields } from './groupFields'
 import { HoverLift, Stagger } from '@/components/motion'
 
@@ -81,7 +82,7 @@ export default function Groups() {
                 <p>
                   Возраст:{' '}
                   <span className="font-medium text-slate-800">
-                    {g.age_min || g.age_max ? `${g.age_min ?? 0}–${g.age_max ?? '∞'} лет` : 'любой'}
+                    {ageRange(g.age_min, g.age_max) || 'любой'}
                   </span>
                 </p>
                 <p>Зал: <span className="font-medium text-slate-800">{refs.hallById[g.hall_id]?.name || '—'}</span></p>

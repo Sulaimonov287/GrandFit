@@ -89,11 +89,13 @@ export function TrainingPlanView({ plan, compact = false }) {
                       {d.exercises.map((e, i) => (
                         <motion.div key={i} initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.04 }} className="flex items-start gap-3 px-4 py-2.5">
                           <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-50 text-[11px] font-bold text-brand-700">{i + 1}</span>
+                          {/* phones: badges go under the name so the name keeps the full width */}
+                          <div className="flex min-w-0 flex-1 flex-col gap-1.5 sm:flex-row sm:items-start sm:gap-3">
                           <div className="min-w-0 flex-1">
-                            <p className="text-sm font-medium text-slate-800">{e.name}</p>
-                            {e.notes && <p className="text-xs text-slate-500">{e.notes}</p>}
+                            <p className="text-sm font-medium wrap-break-word text-slate-800">{e.name}</p>
+                            {e.notes && <p className="text-xs wrap-break-word text-slate-500">{e.notes}</p>}
                           </div>
-                          <div className="flex shrink-0 flex-wrap justify-end gap-1.5 text-xs">
+                          <div className="flex flex-wrap gap-1.5 text-xs sm:max-w-[55%] sm:shrink-0 sm:justify-end">
                             {e.sets && <Badge tone="brand">{e.sets} × {e.reps || '—'}</Badge>}
                             {!e.sets && e.reps && <Badge tone="brand">{e.reps}</Badge>}
                             {e.weight && <Badge tone="violet">{e.weight}</Badge>}
@@ -102,6 +104,7 @@ export function TrainingPlanView({ plan, compact = false }) {
                                 <Timer className="size-3" /> {e.rest_sec}с
                               </Badge>
                             ) : null}
+                          </div>
                           </div>
                         </motion.div>
                       ))}

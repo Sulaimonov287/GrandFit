@@ -6,7 +6,7 @@ import { api, errorMessage } from '@/api/client'
 import { HelpBanner } from '@/components/HelpBanner'
 import { useApi, useApiMutation } from '@/api/hooks'
 import { useRefs } from '@/api/refs'
-import { Avatar, Badge, Button, Card, CardHeader, EmptyState, Input, PageHeader, Spinner } from '@/components/ui'
+import { Avatar, Badge, Button, Card, CardHeader, EmptyState, Input, PageHeader, Spinner, ScrollRow } from '@/components/ui'
 import { ATTENDANCE } from '@/lib/constants'
 import { fmtDate, fmtTime, isoDate } from '@/lib/format'
 
@@ -220,7 +220,7 @@ export default function Attendance() {
             description={selected ? `${selected.title} · ${fmtDate(selected.start_at, 'd MMM')} ${fmtTime(selected.start_at)}` : 'Выберите занятие'}
             action={<Input type="date" value={day} onChange={(e) => setDay(e.target.value)} className="w-40 py-1.5" />}
           />
-          <div className="flex gap-2 overflow-x-auto px-5 pb-4">
+          <ScrollRow className="flex gap-2 px-5 pb-4">
             {sessions.length === 0 && <p className="text-sm text-slate-400">На этот день занятий нет</p>}
             {sessions.map((s) => (
               <button
@@ -240,7 +240,7 @@ export default function Attendance() {
                 </p>
               </button>
             ))}
-          </div>
+          </ScrollRow>
           {selected ? <Roster key={selected.id} session={selected} /> : <EmptyState icon={ClipboardCheck} title="Занятие не выбрано" />}
         </Card>
       </div>

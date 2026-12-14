@@ -7,7 +7,7 @@ import { Logo } from './Logo'
 
 export const PUBLIC_LINKS = [
   ['/clubs', 'Клубы'],
-  ['/coaches', 'Тренеры'],
+  ['/trainers', 'Тренеры'],
   ['/market', 'Маркетплейс'],
 ]
 

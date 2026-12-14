@@ -9,7 +9,7 @@ import { useApi } from '@/api/hooks'
 import { useAuth } from '@/auth/AuthContext'
 import { Logo } from '@/components/layout/Logo'
 import { SignedInAs } from '@/components/layout/PublicHeader'
-import { Button, Card, EmptyState, Field, Input, Modal, Select, Spinner, Switch, Textarea } from '@/components/ui'
+import { Button, Card, EmptyState, Field, Input, Modal, Select, Spinner, Switch, Textarea, ScrollRow } from '@/components/ui'
 import { goToCheckout, PaymentChooser } from '@/pages/cabinet/OnlinePay'
 import { CATEGORY_META, Chip, fmtPrice, ProductImage, useCart, useFavorites, useLoginRequired } from './common'
 
@@ -56,7 +56,7 @@ export function ShopHeader({ q, onSearch, favActive, onFavToggle, favCount = 0, 
         <Link to="/market" className="shrink-0"><Logo dark /></Link>
         <span className="hidden rounded-full border border-white/15 px-2.5 py-0.5 text-[11px] font-semibold tracking-wider text-amber-300 uppercase md:inline">Marketplace</span>
         <Link to="/clubs" className="hidden text-sm font-medium text-slate-400 hover:text-white xl:block">Клубы</Link>
-        <Link to="/coaches" className="hidden text-sm font-medium text-slate-400 hover:text-white xl:block">Тренеры</Link>
+        <Link to="/trainers" className="hidden text-sm font-medium text-slate-400 hover:text-white xl:block">Тренеры</Link>
         <div className="relative mx-2 hidden flex-1 sm:block">
           <Search className="absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-slate-400" />
           <input value={value} onChange={(e) => change(e.target.value)} placeholder="Перчатки, мяч, очки для плавания…" className="h-11 w-full rounded-xl border border-white/10 bg-white/5 pr-4 pl-10 text-sm text-white placeholder:text-slate-400 focus:border-white/30 focus:outline-none" />
@@ -113,16 +113,17 @@ export function ProductCard({ p, fav, onFav, onQuickAdd }) {
           <Heart className={clsx('size-4.5', fav ? 'fill-rose-500 text-rose-500' : 'text-slate-600')} />
         </button>
       )}
-      <div className="flex flex-1 flex-col p-4">
-        <p className="text-[11px] font-semibold tracking-wide text-slate-400 uppercase">{p.brand || p.category_label}</p>
+      <div className="flex flex-1 flex-col p-3 sm:p-4">
+        <p className="truncate text-[11px] font-semibold tracking-wide text-slate-400 uppercase">{p.brand || p.category_label}</p>
         <Link to={href} className="mt-0.5 line-clamp-2 font-semibold text-slate-900 hover:text-brand-700">{p.name}</Link>
         <p className="mt-1 flex items-center gap-1 text-xs text-slate-500"><Store className="size-3.5 shrink-0" /> <span className="truncate">{p.seller.name}</span></p>
         {p.seller_person && <p className="flex items-center gap-1 text-xs text-slate-400"><UserRound className="size-3.5" /> продаёт {p.seller_person}</p>}
         <div className="mt-auto pt-3">
           <PriceTag p={p} />
-          <div className="mt-2 flex items-center justify-between gap-2">
+          {/* narrow phone cards: stock on its own line, full-width button */}
+          <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <Stock stock={p.stock} />
-            <Button size="sm" icon={ShoppingCart} disabled={p.stock <= 0} onClick={() => (p.sizes.length || !onQuickAdd ? navigate(href) : onQuickAdd(p))}>
+            <Button size="sm" icon={ShoppingCart} className="w-full sm:w-auto" disabled={p.stock <= 0} onClick={() => (p.sizes.length || !onQuickAdd ? navigate(href) : onQuickAdd(p))}>
               {p.sizes.length ? 'Выбрать' : 'В корзину'}
             </Button>
           </div>
@@ -337,7 +338,7 @@ export default function Shop() {
       </section>
 
       <main className="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6">
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
+        <ScrollRow className="-mx-4 flex gap-2 px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
           <Chip active={!f.category} onClick={() => set('category', '')}>Все товары</Chip>
           {categories.filter((c) => c.count > 0).map((c) => {
             const Icon = CATEGORY_META[c.value]?.icon
@@ -347,7 +348,7 @@ export default function Shop() {
               </Chip>
             )
           })}
-        </div>
+        </ScrollRow>
 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-slate-500">

@@ -49,19 +49,51 @@ function sessionFields(refs) {
   ]
 }
 
-function SessionBlock({ s, color, onClick, compact }) {
+/** Side-by-side lanes for sessions that overlap in time (like a calendar app). */
+function layoutLanes(list) {
+  const items = list
+    .map((s) => ({ s, a: parseISO(s.start_at).getTime(), b: parseISO(s.end_at).getTime() }))
+    .sort((x, y) => x.a - y.a || y.b - x.b)
+  const out = new Map()
+  let cluster = []
+  let clusterEnd = -Infinity
+  const flush = () => {
+    const lanes = []
+    for (const it of cluster) {
+      let lane = lanes.findIndex((end) => end <= it.a)
+      if (lane === -1) lane = lanes.push(0) - 1
+      lanes[lane] = it.b
+      out.set(it.s.id, { lane, lanes: 0 })
+    }
+    for (const it of cluster) out.get(it.s.id).lanes = lanes.length
+    cluster = []
+  }
+  for (const it of items) {
+    if (cluster.length && it.a >= clusterEnd) {
+      flush()
+      clusterEnd = -Infinity
+    }
+    cluster.push(it)
+    clusterEnd = Math.max(clusterEnd, it.b)
+  }
+  if (cluster.length) flush()
+  return out
+}
+
+function SessionBlock({ s, color, onClick, compact, lane = 0, lanes = 1 }) {
   const start = parseISO(s.start_at)
   const end = parseISO(s.end_at)
   const top = (start.getHours() + start.getMinutes() / 60 - HOUR_START) * HOUR_PX
   const height = Math.max(26, ((end - start) / 3600000) * HOUR_PX - 3)
+  const w = 100 / lanes
   return (
     <button
       onClick={() => onClick(s)}
       className={clsx(
-        'absolute inset-x-1 cursor-pointer overflow-hidden rounded-lg border-l-[3px] px-2 py-1 text-left transition hover:z-10 hover:shadow-pop',
+        'absolute cursor-pointer overflow-hidden rounded-lg border-l-[3px] px-2 py-1 text-left transition hover:z-10 hover:shadow-pop',
         s.status === 'cancelled' && 'opacity-50 line-through',
       )}
-      style={{ top, height, borderColor: color, background: `${color}14` }}
+      style={{ top, height, left: `calc(${lane * w}% + 4px)`, width: `calc(${w}% - 8px)`, borderColor: color, background: `${color}14` }}
     >
       <p className="truncate text-xs font-semibold text-slate-800">{s.title}</p>
       {!compact && height > 36 && (
@@ -81,7 +113,7 @@ function TimeGrid({ days, sessions, colorOf, onOpen, onSlot }) {
   return (
     <div className="overflow-x-auto">
       <div style={{ minWidth: days.length > 1 ? 860 : 0 }}>
-        <div className="sticky top-16 z-[5] grid border-b border-slate-100 bg-white" style={{ gridTemplateColumns: `56px repeat(${days.length}, 1fr)` }}>
+        <div className="relative z-[5] grid border-b border-slate-100 bg-white" style={{ gridTemplateColumns: `56px repeat(${days.length}, 1fr)` }}>
           <div />
           {days.map((d) => (
             <div key={d} className="py-3 text-center">
@@ -97,7 +129,7 @@ function TimeGrid({ days, sessions, colorOf, onOpen, onSlot }) {
             </div>
           ))}
         </div>
-        <div className="relative grid" style={{ gridTemplateColumns: `56px repeat(${days.length}, 1fr)` }}>
+        <div className="relative grid pt-2" style={{ gridTemplateColumns: `56px repeat(${days.length}, 1fr)` }}>
           <div>
             {hours.map((h) => (
               <div key={h} className="relative text-right" style={{ height: HOUR_PX }}>
@@ -115,11 +147,13 @@ function TimeGrid({ days, sessions, colorOf, onOpen, onSlot }) {
                   style={{ height: HOUR_PX }}
                 />
               ))}
-              {sessions
-                .filter((s) => isSameDay(parseISO(s.start_at), d))
-                .map((s) => (
-                  <SessionBlock key={s.id} s={s} color={colorOf(s)} onClick={onOpen} compact={days.length > 1} />
-                ))}
+              {(() => {
+                const list = sessions.filter((s) => isSameDay(parseISO(s.start_at), d))
+                const lanes = layoutLanes(list)
+                return list.map((s) => (
+                  <SessionBlock key={s.id} s={s} color={colorOf(s)} onClick={onOpen} compact={days.length > 1} {...lanes.get(s.id)} />
+                ))
+              })()}
               {isSameDay(d, today) && nowTop > 0 && (
                 <div className="pointer-events-none absolute inset-x-0 z-[4] h-0.5 bg-rose-500" style={{ top: nowTop }}>
                   <span className="absolute -top-1 -left-1 size-2.5 rounded-full bg-rose-500" />
@@ -263,15 +297,15 @@ export default function Schedule() {
               Сегодня
             </Button>
             <h2 className="ml-2 hidden text-[15px] font-semibold text-slate-900 capitalize sm:block">{title}</h2>
-            <div className="ml-auto sm:hidden">
-              <Segmented value={view} onChange={setView} size="sm" options={VIEW_OPTIONS} />
-            </div>
+            <h2 className="ml-1 min-w-0 truncate text-[15px] font-semibold text-slate-900 first-letter:uppercase sm:hidden">{view === 'day' ? format(anchor, 'EEEEEE, d MMMM', { locale: dateLocale() }) : title}</h2>
           </div>
-          <h2 className="text-[15px] font-semibold text-slate-900 capitalize sm:hidden">{title}</h2>
+          <div className="sm:hidden">
+            <Segmented value={view} onChange={setView} options={VIEW_OPTIONS} full />
+          </div>
           <div className="flex flex-wrap items-center gap-2 xl:ml-auto">
             {isStaff && (
-              <div className="grid w-full grid-cols-3 gap-2 sm:flex sm:w-auto [&_select]:text-[13px] sm:[&_select]:text-sm">
-                <div className="min-w-0 sm:w-40">
+              <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
+                <div className="col-span-2 min-w-0 sm:w-40">
                   <Select value={filters.direction_id} onChange={(e) => setFilters((f) => ({ ...f, direction_id: e.target.value }))} placeholder="Направления" options={refs.directionOptions} />
                 </div>
                 <div className="min-w-0 sm:w-40">

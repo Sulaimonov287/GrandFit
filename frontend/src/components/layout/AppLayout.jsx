@@ -37,7 +37,7 @@ function Sidebar({ open, onClose }) {
       <AnimatePresence>
         {open && (
           <motion.div
-            className="fixed inset-0 z-30 bg-slate-950/50 backdrop-blur-sm lg:hidden"
+            className="fixed inset-0 z-[44] bg-slate-950/50 backdrop-blur-sm lg:hidden"
             onClick={onClose}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -47,7 +47,7 @@ function Sidebar({ open, onClose }) {
       </AnimatePresence>
       <aside
         className={clsx(
-          'theme-fixed fixed inset-y-0 left-0 z-40 flex w-[264px] flex-col overflow-hidden border-r border-white/[0.04] bg-night-950 transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] lg:translate-x-0',
+          'theme-fixed fixed inset-y-0 left-0 z-[45] flex w-[264px] flex-col overflow-hidden border-r border-white/[0.04] bg-night-950 transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] lg:translate-x-0',
           open ? 'translate-x-0' : '-translate-x-full',
         )}
       >

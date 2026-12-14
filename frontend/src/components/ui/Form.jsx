@@ -3,6 +3,7 @@ import { ChevronDown, Search, X } from 'lucide-react'
 import { motion } from 'motion/react'
 import { forwardRef, useId } from 'react'
 import { SPRING } from '../motion'
+import { useScrollFade } from './scrollFade'
 
 export function Field({ label, hint, error, required, className, children }) {
   return (
@@ -111,18 +112,28 @@ export function SearchInput({ value, onChange, placeholder = 'Поиск…', cl
 }
 
 /** Pill-style segmented control */
-export function Segmented({ value, onChange, options, size = 'md' }) {
+export function Segmented({ value, onChange, options, size = 'md', full = false }) {
   const id = useId()
+  const fade = useScrollFade(value)
   return (
-    // one line that scrolls sideways on phones (no ragged second row), wraps never
-    <div className="inline-flex max-w-full overflow-x-auto rounded-xl bg-slate-100 p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    // one line that scrolls sideways on phones (no ragged second row), wraps never;
+    // `full` stretches it to the row with equal buttons
+    <div
+      ref={fade.ref}
+      style={fade.style}
+      role="tablist"
+      className={clsx('max-w-full overflow-x-auto rounded-xl bg-slate-100 p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', full ? 'flex w-full' : 'inline-flex')}
+    >
       {options.map((o) => (
         <button
           key={o.value}
           type="button"
+          role="tab"
+          aria-selected={value === o.value}
           onClick={() => onChange(o.value)}
           className={clsx(
             'relative shrink-0 cursor-pointer rounded-lg font-medium whitespace-nowrap transition-colors',
+            full && 'flex-1',
             size === 'sm' ? 'px-2.5 py-1 text-xs' : 'px-3.5 py-1.5 text-[13px]',
             value === o.value ? 'text-slate-900' : 'text-slate-500 hover:text-slate-800',
           )}

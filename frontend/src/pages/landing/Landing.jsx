@@ -43,7 +43,7 @@ const SPORT_ICON = { combat: Swords, team: Volleyball, cyclic: Waves, fitness: D
 const SPORT_LABEL = { combat: 'Единоборства', team: 'Командные', cyclic: 'Циклические', fitness: 'Фитнес', other: 'Другое' }
 const NAV = [
   ['/clubs', 'Клубы'],
-  ['/coaches', 'Тренеры'],
+  ['/trainers', 'Тренеры'],
   ['/market', 'Маркетплейс'],
   ['#disciplines', 'Дисциплины'],
   ['#features', 'Возможности'],

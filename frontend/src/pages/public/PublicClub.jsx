@@ -32,9 +32,9 @@ export default function PublicClub() {
       <section className="relative overflow-hidden bg-night-950 text-white">
         <div className="absolute -top-32 -right-20 size-[500px] rounded-full bg-brand-600/30 blur-3xl" />
         <div className="absolute -bottom-32 -left-20 size-[400px] rounded-full bg-fuchsia-600/20 blur-3xl" />
-        <div className="relative mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
+        <div className="relative mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-5 sm:px-6 sm:py-6">
           <Logo dark />
-          <div className="flex items-center gap-4 text-sm font-medium text-slate-300">
+          <div className="flex shrink-0 items-center gap-3 text-[13px] font-medium whitespace-nowrap text-slate-300 sm:gap-4 sm:text-sm">
             <Link to="/clubs" className="hover:text-white">Все клубы</Link>
             <Link to={`/market?seller=${slug}`} className="hover:text-white">Магазин клуба →</Link>
           </div>
