@@ -280,8 +280,13 @@ function Hero({ stats }) {
   const sy = useSpring(my, { stiffness: 60, damping: 20 })
   const glow = useMotionTemplate`radial-gradient(520px circle at ${sx}px ${sy}px, rgba(229,191,95,0.10), transparent 70%)`
   const { scrollY } = useScroll()
-  const yText = useTransform(scrollY, [0, 600], [0, 120])
-  const fade = useTransform(scrollY, [0, 500], [1, 0.2])
+  // Parallax only on large screens with a mouse: on phones the drifting, fading block slid under the
+  // stat cards (their backdrop blur cut it off). The shift stays below the block's bottom padding.
+  const [parallax] = useState(
+    () => typeof window !== 'undefined' && !!window.matchMedia?.('(min-width: 1024px) and (hover: hover) and (prefers-reduced-motion: no-preference)').matches,
+  )
+  const yText = useTransform(scrollY, [0, 600], parallax ? [0, 60] : [0, 0])
+  const fade = useTransform(scrollY, [0, 500], parallax ? [1, 0.45] : [1, 1])
 
   const words = ['Управляйте', 'клубом']
   const items = [
