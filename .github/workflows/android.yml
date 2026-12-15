@@ -32,6 +32,8 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          # pinned: flutter_inappwebview does not build yet with the AGP shipped in Flutter 3.50
+          flutter-version: 3.32.8
           cache: true
 
       - name: Generate Android project
