@@ -1,0 +1,45 @@
+name: grandfit
+description: GrandFit — мобильное приложение платформы спортивных клубов (Android / iOS).
+publish_to: none
+
+# version name + build number; CI passes --build-number so every release installs over the previous one
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.5.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_inappwebview: ^6.1.5
+  url_launcher: ^6.3.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+  flutter_launcher_icons: ^0.14.3
+  flutter_native_splash: ^2.4.4
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/icon-foreground.png
+
+# dart run flutter_launcher_icons
+flutter_launcher_icons:
+  android: true
+  ios: true
+  remove_alpha_ios: true
+  image_path: assets/icon.png
+  min_sdk_android: 21
+  adaptive_icon_background: "#111318"
+  adaptive_icon_foreground: assets/icon-foreground.png
+
+# dart run flutter_native_splash:create
+flutter_native_splash:
+  color: "#0b0d17"
+  image: assets/icon-foreground.png
+  android_12:
+    color: "#0b0d17"
+    image: assets/icon-foreground.png
