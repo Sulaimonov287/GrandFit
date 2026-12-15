@@ -15,6 +15,7 @@ import { getLang, onLangChange } from './i18n'
 import { startDomTranslation } from './i18n/dom'
 import { PrefsProvider, usePrefs } from './prefs/PrefsProvider'
 import { RealtimeProvider } from './realtime/RealtimeProvider'
+import { registerServiceWorker } from './pwa/install'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -62,3 +63,4 @@ createRoot(document.getElementById('root')).render(
 )
 
 startDomTranslation()
+registerServiceWorker()

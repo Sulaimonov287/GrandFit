@@ -7,7 +7,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 import app.models  # noqa: F401  (register all tables)
@@ -78,6 +78,12 @@ app.mount("/uploads", StaticFiles(directory=UPLOAD_ROOT), name="uploads")
 # After `npm run build` the React app is served from the same origin: http://127.0.0.1:8000
 FRONTEND_DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
 
+@app.get("/download/android", include_in_schema=False)
+def download_android():
+    """Stable link for the site's «Скачать для Android» button: the latest APK release."""
+    return RedirectResponse(settings.ANDROID_APK_URL, status_code=302)
+
+
 if FRONTEND_DIST.is_dir():
     app.mount("/assets", StaticFiles(directory=FRONTEND_DIST / "assets"), name="assets")
 
@@ -87,6 +93,10 @@ if FRONTEND_DIST.is_dir():
             raise HTTPException(status.HTTP_404_NOT_FOUND)
         file = (FRONTEND_DIST / full_path).resolve()
         if full_path and file.is_file() and FRONTEND_DIST in file.parents:
+            # installable app (PWA): the service worker and manifest must always be fresh
+            if file.name in ("sw.js", "manifest.webmanifest"):
+                media = "application/manifest+json" if file.suffix == ".webmanifest" else "text/javascript"
+                return FileResponse(file, media_type=media, headers={"Cache-Control": "no-cache"})
             return FileResponse(file)
         # client-side routing. index.html must never be cached: it points to hashed
         # bundles, and a stale copy referencing deleted files renders a blank page.

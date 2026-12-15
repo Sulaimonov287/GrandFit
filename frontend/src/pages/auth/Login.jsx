@@ -9,6 +9,7 @@ import { useAuth } from '@/auth/AuthContext'
 import { Button, Field, Input } from '@/components/ui'
 import { AuthShell } from './AuthShell'
 import { SHOW_DEMO } from '@/lib/constants'
+import { InstallApp } from '@/pwa/install'
 
 const DEMO = [
   { email: 'admin@grandfit.app', label: 'Владелец' },
@@ -102,6 +103,11 @@ export default function Login() {
           Открыть клуб
         </Link>
       </p>
+
+      <div className="mt-8 border-t border-slate-100 pt-6 text-center">
+        <p className="mb-3 text-xs font-semibold tracking-wide text-slate-500 uppercase">Приложение GrandFit</p>
+        <InstallApp compact />
+      </div>
 
       {SHOW_DEMO && (
       <div className="mt-10 rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 p-4">

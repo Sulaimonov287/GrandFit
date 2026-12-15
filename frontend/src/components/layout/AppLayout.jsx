@@ -20,6 +20,7 @@ import { useApplyTheme, usePrefs } from '@/prefs/PrefsProvider'
 import { useRealtime } from '@/realtime/RealtimeProvider'
 import { Logo, LogoMark } from './Logo'
 import { navFor } from './nav'
+import { InstallApp } from '@/pwa/install'
 
 function Sidebar({ open, onClose }) {
   const auth = useAuth()
@@ -165,6 +166,7 @@ function Sidebar({ open, onClose }) {
         </nav>
 
         <div className="relative space-y-2 border-t border-white/5 p-3">
+          <InstallApp tone="dark" compact className="justify-start [&>*]:flex-1" />
           <RoleBadge />
           <div className="flex items-center gap-3 rounded-xl px-2 py-1">
             <div className="relative">

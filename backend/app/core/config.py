@@ -78,6 +78,9 @@ class Settings(BaseSettings):
     CARD_SECRET: str = ""
     CARD_API_URL: str = ""
 
+    # Android app (Flutter, mobile/): built by GitHub Actions, /download/android redirects here
+    ANDROID_APK_URL: str = "https://github.com/Sulaimonov287/GrandFit/releases/latest/download/GrandFit.apk"
+
     # Background jobs (subscription expiry, reminders) interval in seconds
     SCHEDULER_INTERVAL_SECONDS: int = 3600
 

@@ -38,6 +38,7 @@ import { AnimatedNumber, EASE_OUT } from '@/components/motion'
 import { fmtTime, humanDay } from '@/lib/format'
 import { SHOW_DEMO } from '@/lib/constants'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
+import { InstallApp } from '@/pwa/install'
 
 const SPORT_ICON = { combat: Swords, team: Volleyball, cyclic: Waves, fitness: Dumbbell, other: Activity }
 const SPORT_LABEL = { combat: 'Единоборства', team: 'Командные', cyclic: 'Циклические', fitness: 'Фитнес', other: 'Другое' }
@@ -381,6 +382,7 @@ function Hero({ stats }) {
           <Link to="/register?mode=home" className="basis-full text-center text-sm text-slate-400 transition hover:text-white">
             Тренируетесь сами, дома? <span className="font-semibold text-gold-300 underline-offset-4 hover:underline">Создайте аккаунт — AI-тренер составит план →</span>
           </Link>
+          <InstallApp tone="dark" className="mt-2 basis-full" />
         </motion.div>
       </motion.div>
 
