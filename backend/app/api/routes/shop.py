@@ -389,7 +389,7 @@ def create_order(
         lines[(it.product_id, (it.size or None))] += it.qty
 
     ids = {pid for pid, _ in lines}
-    found = {p.id: p for p in db.scalars(_live_products().where(Product.id.in_(ids)).with_for_update())}
+    found = {p.id: p for p in db.scalars(_live_products().where(Product.id.in_(ids)).with_for_update(of=Product))}
     missing = ids - set(found)
     if missing:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Некоторые товары больше не продаются — обновите корзину")

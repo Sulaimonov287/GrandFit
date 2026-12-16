@@ -320,7 +320,7 @@ def handle_webhook(db: Session, provider_code: str, raw_body: bytes, headers: di
         return 400, {"detail": "bad payload"}
 
     txn = db.scalar(
-        select(OnlineTransaction).where(OnlineTransaction.checkout_token == token, OnlineTransaction.provider == provider.code).with_for_update()
+        select(OnlineTransaction).where(OnlineTransaction.checkout_token == token, OnlineTransaction.provider == provider.code).with_for_update(of=OnlineTransaction)
     )
     if txn is None:
         journal(db, None, provider.code, "unknown_transaction", token, data, event_id or None)

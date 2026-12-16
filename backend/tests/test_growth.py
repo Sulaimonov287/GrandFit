@@ -231,5 +231,5 @@ def test_migrate_sqlite_into_postgres(tmp_path):
     assert counts and counts["users"] > 0
     assert backup.migrate_from_sqlite(str(src_file), target=pg) is None  # second start: no-op
     with pg.begin() as conn:  # sequences continue after the copied ids
-        conn.exec_driver_sql("INSERT INTO saas_plans (name, price_month, features, is_active) VALUES ('x', 0, '[]', true)")
+        conn.exec_driver_sql("INSERT INTO saas_plans (name, price_month, features, is_active, created_at) VALUES ('x', 0, '[]', true, now())")
     pg.dispose()
