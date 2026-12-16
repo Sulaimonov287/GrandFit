@@ -74,6 +74,18 @@ class Booking(IdMixin, TimestampMixin, Base):
     athlete: Mapped[Athlete] = relationship(lazy="joined")
 
 
+class WaitlistEntry(IdMixin, TimestampMixin, Base):
+    """Очередь на занятие без свободных мест: первый в очереди получает место, когда кто-то отменит запись."""
+
+    __tablename__ = "waitlist_entries"
+    __table_args__ = (UniqueConstraint("session_id", "athlete_id"),)
+
+    session_id: Mapped[int] = mapped_column(ForeignKey("training_sessions.id", ondelete="CASCADE"), index=True)
+    athlete_id: Mapped[int] = mapped_column(ForeignKey("athletes.id", ondelete="CASCADE"), index=True)
+
+    athlete: Mapped[Athlete] = relationship(lazy="joined")
+
+
 class Attendance(IdMixin, TenantMixin, Base):
     __tablename__ = "attendance"
     __table_args__ = (UniqueConstraint("session_id", "athlete_id"),)

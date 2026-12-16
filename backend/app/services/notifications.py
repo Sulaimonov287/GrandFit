@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.models import Athlete, Club, Notification, User
 from app.services import email as mail
+from app.services import push
 
 # where the "open" button in an event email leads
 EMAIL_LINKS = {
@@ -34,6 +35,8 @@ EMAIL_LINKS = {
     "product_approved": ("/my-products", "Мои товары"),
     "product_rejected": ("/my-products", "Мои товары"),
     "product_sold": ("/my-products", "Мои товары"),
+    "session_reminder": ("/schedule", "Открыть расписание"),
+    "waitlist_promoted": ("/schedule", "Открыть расписание"),
 }
 
 log = logging.getLogger("grandfit.notify")
@@ -70,6 +73,7 @@ def notify(
     send_email = email and mail.events_enabled()
     club_name = db.scalar(select(Club.name).where(Club.id == club_id)) if send_email else None
     link, label = EMAIL_LINKS.get(kind, ("/", "Открыть GrandFit"))
+    with_push = push.users_with_push(db, recipients)
     for uid in recipients:
         user = db.get(User, uid)
         if user is None:
@@ -82,6 +86,8 @@ def notify(
             channels.append("telegram")
             text = f"<b>{title}</b>\n{body or ''}"
             threading.Thread(target=_send_telegram, args=(user.telegram_chat_id, text), daemon=True).start()
+        if uid in with_push and user.is_active:
+            channels.append("push")
         db.add(
             Notification(
                 club_id=club_id,
@@ -93,5 +99,7 @@ def notify(
                 channels=channels,
             )
         )
+    active = [uid for uid in with_push if (u := db.get(User, uid)) is not None and u.is_active]
+    push.send(db, active, title, body or "", url=link, tag=kind)
     log.info("notify[%s] %s -> %d recipients", kind, title, len(recipients))
     return len(recipients)

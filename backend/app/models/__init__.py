@@ -12,7 +12,8 @@ from app.models.people import Athlete, AthleteEvent, Coach, coach_branches, coac
 from app.models.platform import Club, SaasPlan
 from app.models.stats import MetricTemplate, StatRecord
 from app.models.tournament import Match, Tournament, TournamentParticipant
-from app.models.training import Attendance, Booking, Group, GroupMember, TrainingSession
+from app.models.system import ErrorEvent, PushSubscription, SessionReminder
+from app.models.training import Attendance, Booking, Group, GroupMember, TrainingSession, WaitlistEntry
 from app.models.user import User
 from app.models.wellness import DailyLog, NutritionPlan, PersonalEvent, TrainingPlan
 
@@ -35,6 +36,7 @@ __all__ = [
     "Coach",
     "DailyLog",
     "EmailLog",
+    "ErrorEvent",
     "Expense",
     "Group",
     "GroupMember",
@@ -51,13 +53,16 @@ __all__ = [
     "OnlineTransaction",
     "PaymentEvent",
     "Product",
+    "PushSubscription",
     "PromoCode",
     "SaasPlan",
+    "SessionReminder",
     "SportDirection",
     "StatRecord",
     "Subscription",
     "Tariff",
     "Tournament",
+    "WaitlistEntry",
     "TournamentParticipant",
     "TrainingPlan",
     "TrainingSession",

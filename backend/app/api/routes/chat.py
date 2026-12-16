@@ -94,6 +94,30 @@ def _email_if_offline(message: ChatMessage, thread: ChatThread) -> None:
     )
 
 
+_last_chat_push: dict[tuple[int, int], float] = {}
+CHAT_PUSH_COOLDOWN = 60  # seconds per (thread, recipient): a burst of messages = one push
+
+
+def _push_if_offline(message: ChatMessage, thread: ChatThread) -> None:
+    import time
+
+    from app.core.database import SessionLocal
+    from app.services import push
+
+    recipient = thread.peer_of(message.sender_id)
+    if manager.is_online(recipient.id):
+        return
+    key = (thread.id, recipient.id)
+    now = time.monotonic()
+    if now - _last_chat_push.get(key, -CHAT_PUSH_COOLDOWN) < CHAT_PUSH_COOLDOWN:
+        return
+    _last_chat_push[key] = now
+    sender = thread.peer_of(recipient.id)
+    preview = message.body if len(message.body) <= 140 else message.body[:140] + "…"
+    with SessionLocal() as db:
+        push.send(db, [recipient.id], sender.full_name, preview, url=f"/chat?thread={thread.id}", tag=f"chat-{thread.id}")
+
+
 async def _deliver(message: ChatMessage, thread: ChatThread, client_id: str | None = None) -> None:
     payload = {
         "type": "message",
@@ -102,6 +126,10 @@ async def _deliver(message: ChatMessage, thread: ChatThread, client_id: str | No
     }
     await manager.send_many([thread.user_a_id, thread.user_b_id], payload)
     _email_if_offline(message, thread)
+    try:
+        _push_if_offline(message, thread)
+    except Exception:  # pragma: no cover - push must never break the chat
+        logging.getLogger("grandfit.push").exception("chat push failed")
 
 
 # ---------------------------------------------------------------- team chats

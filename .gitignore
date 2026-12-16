@@ -13,3 +13,6 @@ test_outbox/
 backend/*.backup*.db
 backend/uploads/
 backend/test_uploads/
+backend/test_backups/
+backend/backups/
+backend/vapid.json

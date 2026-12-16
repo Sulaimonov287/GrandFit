@@ -16,6 +16,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     DATABASE_URL=sqlite:////data/grandfit.db \
     UPLOAD_DIR=/data/uploads \
     EMAIL_OUTBOX_DIR=/data/outbox \
+    BACKUP_DIR=/data/backups \
+    PUSH_KEYS_FILE=/data/vapid.json \
     PAYMENTS_SANDBOX=false
 RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*
 WORKDIR /app/backend

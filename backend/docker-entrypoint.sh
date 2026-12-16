@@ -1,6 +1,6 @@
 #!/bin/sh
 set -e
-mkdir -p /data/uploads /data/outbox
+mkdir -p /data/uploads /data/outbox /data/backups
 # create the tables, then (optionally) the first platform super admin from env;
 # an existing account is never changed, so a password changed on the site stays
 python -c "from app.core.database import engine, Base; import app.models; Base.metadata.create_all(bind=engine)"

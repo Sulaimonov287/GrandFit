@@ -11,7 +11,7 @@ qrcode[pil]==8.2
 openpyxl==3.1.5
 reportlab==5.1.2
 anthropic==2.14.0
-# PostgreSQL (production):
-# psycopg[binary]
+psycopg[binary]==3.3.10
+pywebpush==2.5.0
 httpx==0.29.0
 pillow==13.0.0

@@ -14,26 +14,33 @@ import app.models  # noqa: F401  (register all tables)
 from app.api.router import api_router
 from app.core.config import settings
 from app.core.database import Base, SessionLocal, engine
-from app.services.jobs import periodic_jobs
+from app.services import monitor
+from app.services.backup import migrate_from_sqlite
+from app.services.jobs import periodic_jobs, periodic_reminders
 from app.services.home import get_home_club
 from app.services.metric_presets import ensure_presets
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+monitor.install()  # server errors -> journal in «Система» + alert to super admins
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     # Learning version: create tables automatically. Production: use Alembic migrations.
     Base.metadata.create_all(bind=engine)
+    if settings.MIGRATE_FROM_SQLITE:  # one-time move of an old SQLite file into an empty PostgreSQL
+        migrate_from_sqlite(settings.MIGRATE_FROM_SQLITE)
     with SessionLocal() as db:
         ensure_presets(db)
         get_home_club(db)  # created up front so no real club can take its slug
         db.commit()
-    task = asyncio.create_task(periodic_jobs())
+    tasks = [asyncio.create_task(periodic_jobs()), asyncio.create_task(periodic_reminders())]
     yield
-    task.cancel()
-    with contextlib.suppress(asyncio.CancelledError):
-        await task
+    for task in tasks:
+        task.cancel()
+    for task in tasks:
+        with contextlib.suppress(asyncio.CancelledError):
+            await task
 
 
 app = FastAPI(
@@ -56,14 +63,21 @@ app.add_middleware(
 
 
 @app.exception_handler(Exception)
-async def unhandled_exception_handler(_: Request, exc: Exception):  # pragma: no cover
-    logging.getLogger("grandfit").exception("Unhandled error: %s", exc)
+async def unhandled_exception_handler(request: Request, exc: Exception):  # pragma: no cover
+    logging.getLogger("grandfit").error("Unhandled error: %s", exc, exc_info=exc, extra={"journaled": True})
+    await asyncio.to_thread(monitor.record_exception, f"{request.method} {request.url.path}", exc)
     return JSONResponse(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, content={"detail": "Внутренняя ошибка сервера"})
 
 
 @app.get("/health", tags=["System"])
 def health():
-    return {"status": "ok", "version": settings.VERSION}
+    """Used by Coolify and the uptime check: also verifies the database answers."""
+    try:
+        with engine.connect() as conn:
+            conn.exec_driver_sql("SELECT 1")
+    except Exception:
+        return JSONResponse(status_code=503, content={"status": "error", "database": "unavailable"})
+    return {"status": "ok", "version": settings.VERSION, "database": engine.dialect.name}
 
 
 app.include_router(api_router, prefix=settings.API_PREFIX)

@@ -83,6 +83,26 @@ class Settings(BaseSettings):
 
     # Background jobs (subscription expiry, reminders) interval in seconds
     SCHEDULER_INTERVAL_SECONDS: int = 3600
+    # "Training in 1 hour" reminders are checked this often (seconds); 0 disables them
+    REMINDER_INTERVAL_SECONDS: int = 300
+
+    # ---- Backups: a daily portable archive (all tables + uploaded photos) that restores into
+    # SQLite or PostgreSQL. Download them from the super admin panel to keep an off-server copy.
+    BACKUP_DIR: str = "backups"
+    BACKUP_KEEP_DAYS: int = 14
+    BACKUP_HOUR: int = 3  # local hour of the daily backup
+    # SQLite file to import once into an empty PostgreSQL (moving the platform to PostgreSQL)
+    MIGRATE_FROM_SQLITE: str = ""
+
+    # ---- Web Push (notifications on phones / computers). Generated and saved in
+    # PUSH_KEYS_FILE on first start when empty; set them explicitly to keep them in env.
+    VAPID_PUBLIC_KEY: str = ""
+    VAPID_PRIVATE_KEY: str = ""
+    VAPID_SUBJECT: str = "mailto:admin@grandfit.app"
+    PUSH_KEYS_FILE: str = "vapid.json"
+
+    # ---- Monitoring: server errors are journaled; super admins get one email per window
+    ERROR_ALERT_MINUTES: int = 30
 
 
 DEV_SECRET = "dev-secret-key-change-me-in-production-0123456789"

@@ -6,7 +6,7 @@ from sqlalchemy import func, select
 from app.api.access import athlete_ids_for_user, get_visible_athlete
 from app.api.deps import DB, MemberCtx, StaffCtx, ensure_fks, get_owned
 from app.core.enums import COUNTED_ATTENDANCE, Role, SessionStatus
-from app.models import Attendance, Booking, Coach, Group, GroupMember, Hall, SportDirection, TrainingSession
+from app.models import Attendance, Booking, Coach, Group, GroupMember, Hall, SportDirection, TrainingSession, WaitlistEntry
 from app.schemas.training import (
     AthleteMini,
     BulkSessionCreate,
@@ -16,6 +16,7 @@ from app.schemas.training import (
     SessionRead,
     SessionUpdate,
 )
+from app.services.notifications import notify
 from app.services.schedule import find_conflicts, generate_recurring
 from app.services.subscriptions import find_usable
 
@@ -24,7 +25,8 @@ router = APIRouter(prefix="/sessions", tags=["Schedule"])
 FKS = {"group_id": Group, "direction_id": SportDirection, "coach_id": Coach, "hall_id": Hall}
 
 
-def _with_counts(db: DB, sessions: list[TrainingSession]) -> list[SessionRead]:
+def _with_counts(db: DB, sessions: list[TrainingSession], viewer: list[int] | None = None) -> list[SessionRead]:
+    """viewer: athlete ids of an athlete / parent, to fill my_booked and my_waitlist_position."""
     ids = [s.id for s in sessions]
     if not ids:
         return []
@@ -33,6 +35,26 @@ def _with_counts(db: DB, sessions: list[TrainingSession]) -> list[SessionRead]:
             select(Booking.session_id, func.count(Booking.id)).where(Booking.session_id.in_(ids)).group_by(Booking.session_id)
         ).all()
     )
+    group_ids = {s.group_id for s in sessions if s.group_id}
+    members = (
+        dict(
+            db.execute(
+                select(GroupMember.group_id, func.count(GroupMember.id)).where(GroupMember.group_id.in_(group_ids)).group_by(GroupMember.group_id)
+            ).all()
+        )
+        if group_ids
+        else {}
+    )
+    queue: dict[int, list[int]] = {}
+    for sid, aid in db.execute(
+        select(WaitlistEntry.session_id, WaitlistEntry.athlete_id).where(WaitlistEntry.session_id.in_(ids)).order_by(WaitlistEntry.id)
+    ).all():
+        queue.setdefault(sid, []).append(aid)
+    mine_booked: set[int] = set()
+    if viewer:
+        mine_booked = set(
+            db.scalars(select(Booking.session_id).where(Booking.session_id.in_(ids), Booking.athlete_id.in_(viewer))).all()
+        )
     attended = dict(
         db.execute(
             select(Attendance.session_id, func.count(Attendance.id))
@@ -40,12 +62,65 @@ def _with_counts(db: DB, sessions: list[TrainingSession]) -> list[SessionRead]:
             .group_by(Attendance.session_id)
         ).all()
     )
-    return [
-        SessionRead.model_validate(s).model_copy(
-            update={"booked_count": booked.get(s.id, 0), "attended_count": attended.get(s.id, 0)}
+    def position(sid: int) -> int | None:
+        for i, aid in enumerate(queue.get(sid, []), start=1):
+            if viewer and aid in viewer:
+                return i
+        return None
+
+    out = []
+    for s in sessions:
+        taken = booked.get(s.id, 0) + members.get(s.group_id, 0)
+        out.append(
+            SessionRead.model_validate(s).model_copy(
+                update={
+                    "booked_count": booked.get(s.id, 0),
+                    "attended_count": attended.get(s.id, 0),
+                    "free_seats": max(0, s.capacity - taken) if s.capacity else None,
+                    "waitlist_count": len(queue.get(s.id, [])),
+                    "my_booked": s.id in mine_booked,
+                    "my_waitlist_position": position(s.id),
+                }
+            )
         )
-        for s in sessions
-    ]
+    return out
+
+
+def _free_seats(db: DB, session: TrainingSession) -> int | None:
+    if not session.capacity:
+        return None
+    taken = db.scalar(select(func.count(Booking.id)).where(Booking.session_id == session.id)) or 0
+    if session.group_id:
+        taken += db.scalar(select(func.count(GroupMember.id)).where(GroupMember.group_id == session.group_id)) or 0
+    return max(0, session.capacity - taken)
+
+
+def promote_waitlist(db: DB, session: TrainingSession) -> int:
+    """Free seats go to the waitlist in order: they are booked and notified. Returns how many."""
+    if session.status != SessionStatus.scheduled or session.start_at < datetime.now():
+        return 0
+    promoted = 0
+    while True:
+        free = _free_seats(db, session)
+        if free is not None and free <= 0:
+            break
+        entry = db.scalar(select(WaitlistEntry).where(WaitlistEntry.session_id == session.id).order_by(WaitlistEntry.id).limit(1))
+        if entry is None:
+            break
+        athlete = entry.athlete
+        db.delete(entry)
+        db.add(Booking(session_id=session.id, athlete_id=athlete.id))
+        db.flush()
+        notify(
+            db,
+            club_id=session.club_id,
+            title="Место освободилось — вы записаны!",
+            body=f"{session.title}, {session.start_at:%d.%m в %H:%M}. Если не сможете прийти — отмените запись, место перейдёт следующему.",
+            kind="waitlist_promoted",
+            athlete=athlete,
+        )
+        promoted += 1
+    return promoted
 
 
 def _raise_on_conflicts(conflicts: list[dict]) -> None:
@@ -95,8 +170,9 @@ def list_sessions(
     if allowed is not None:  # athletes/parents: their groups + bookings
         group_ids = select(GroupMember.group_id).where(GroupMember.athlete_id.in_(allowed))
         booked_ids = select(Booking.session_id).where(Booking.athlete_id.in_(allowed))
-        stmt = stmt.where(TrainingSession.group_id.in_(group_ids) | TrainingSession.id.in_(booked_ids))
-    return _with_counts(db, list(db.scalars(stmt.order_by(TrainingSession.start_at))))
+        open_for_booking = TrainingSession.group_id.is_(None) & TrainingSession.is_public.is_(True)
+        stmt = stmt.where(TrainingSession.group_id.in_(group_ids) | TrainingSession.id.in_(booked_ids) | open_for_booking)
+    return _with_counts(db, list(db.scalars(stmt.order_by(TrainingSession.start_at))), allowed)
 
 
 @router.post("", response_model=SessionRead, status_code=201)
@@ -150,7 +226,7 @@ def create_bulk(payload: BulkSessionCreate, ctx: StaffCtx, db: DB):
 
 @router.get("/{session_id}", response_model=SessionRead)
 def get_session(session_id: int, ctx: MemberCtx, db: DB):
-    return _with_counts(db, [get_owned(db, TrainingSession, session_id, ctx.club_id, "Занятие")])[0]
+    return _with_counts(db, [get_owned(db, TrainingSession, session_id, ctx.club_id, "Занятие")], athlete_ids_for_user(db, ctx))[0]
 
 
 @router.patch("/{session_id}", response_model=SessionRead)
@@ -176,6 +252,9 @@ def update_session(session_id: int, payload: SessionUpdate, ctx: StaffCtx, db: D
         )
     for key, value in data.items():
         setattr(session, key, value)
+    db.flush()
+    if "capacity" in data:
+        promote_waitlist(db, session)  # more seats -> the waitlist moves in
     db.commit()
     return _with_counts(db, [session])[0]
 
@@ -245,13 +324,12 @@ def book_session(session_id: int, ctx: MemberCtx, db: DB, athlete_id: int | None
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Запись на это занятие закрыта")
     if db.scalar(select(Booking.id).where(Booking.session_id == session.id, Booking.athlete_id == athlete.id)):
         raise HTTPException(status.HTTP_409_CONFLICT, "Вы уже записаны")
-    if session.capacity:
-        taken = db.scalar(select(func.count(Booking.id)).where(Booking.session_id == session.id)) or 0
-        if session.group_id:
-            taken += len(db.get(Group, session.group_id).members)
-        if taken >= session.capacity:
-            raise HTTPException(status.HTTP_409_CONFLICT, "Мест нет")
+    if _free_seats(db, session) == 0:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Мест нет — можно встать в лист ожидания")
     db.add(Booking(session_id=session.id, athlete_id=athlete.id))
+    waiting = db.scalar(select(WaitlistEntry).where(WaitlistEntry.session_id == session.id, WaitlistEntry.athlete_id == athlete.id))
+    if waiting:
+        db.delete(waiting)
     db.commit()
     return {"detail": "Вы записаны", "session_id": session.id, "athlete_id": athlete.id}
 
@@ -268,4 +346,47 @@ def cancel_booking(session_id: int, ctx: MemberCtx, db: DB, athlete_id: int | No
     booking = db.scalar(select(Booking).where(Booking.session_id == session_id, Booking.athlete_id == athlete_id))
     if booking:
         db.delete(booking)
+        db.flush()
+        promote_waitlist(db, db.get(TrainingSession, session_id))
+        db.commit()
+
+
+def _pick_athlete(db: DB, ctx: MemberCtx, athlete_id: int | None):
+    if athlete_id is None:
+        allowed = athlete_ids_for_user(db, ctx) or []
+        if len(allowed) != 1:
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, "Укажите athlete_id")
+        athlete_id = allowed[0]
+    return get_visible_athlete(db, ctx, athlete_id)
+
+
+@router.post("/{session_id}/waitlist", status_code=201, summary="Встать в лист ожидания")
+def join_waitlist(session_id: int, ctx: MemberCtx, db: DB, athlete_id: int | None = None):
+    session = get_owned(db, TrainingSession, session_id, ctx.club_id, "Занятие")
+    athlete = _pick_athlete(db, ctx, athlete_id)
+    if session.status != SessionStatus.scheduled or session.start_at < datetime.now():
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Запись на это занятие закрыта")
+    if db.scalar(select(Booking.id).where(Booking.session_id == session.id, Booking.athlete_id == athlete.id)):
+        raise HTTPException(status.HTTP_409_CONFLICT, "Вы уже записаны")
+    if session.group_id and db.scalar(
+        select(GroupMember.id).where(GroupMember.group_id == session.group_id, GroupMember.athlete_id == athlete.id)
+    ):
+        raise HTTPException(status.HTTP_409_CONFLICT, "Это занятие вашей группы — место за вами")
+    if _free_seats(db, session) != 0:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Есть свободные места — просто запишитесь")
+    if db.scalar(select(WaitlistEntry.id).where(WaitlistEntry.session_id == session.id, WaitlistEntry.athlete_id == athlete.id)):
+        raise HTTPException(status.HTTP_409_CONFLICT, "Вы уже в листе ожидания")
+    db.add(WaitlistEntry(session_id=session.id, athlete_id=athlete.id))
+    db.commit()
+    position = db.scalar(select(func.count(WaitlistEntry.id)).where(WaitlistEntry.session_id == session.id)) or 1
+    return {"detail": f"Вы в листе ожидания, место №{position}", "position": position}
+
+
+@router.delete("/{session_id}/waitlist", status_code=204, summary="Выйти из листа ожидания")
+def leave_waitlist(session_id: int, ctx: MemberCtx, db: DB, athlete_id: int | None = None):
+    get_owned(db, TrainingSession, session_id, ctx.club_id, "Занятие")
+    athlete = _pick_athlete(db, ctx, athlete_id)
+    entry = db.scalar(select(WaitlistEntry).where(WaitlistEntry.session_id == session_id, WaitlistEntry.athlete_id == athlete.id))
+    if entry:
+        db.delete(entry)
         db.commit()

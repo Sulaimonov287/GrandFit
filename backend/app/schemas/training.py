@@ -108,6 +108,12 @@ class SessionRead(SessionBase):
     status: SessionStatus
     booked_count: int = 0
     attended_count: int = 0
+    # seats: capacity minus group members and bookings (None = unlimited)
+    free_seats: int | None = None
+    waitlist_count: int = 0
+    # for athletes / parents: their own booking and place in the waitlist
+    my_booked: bool = False
+    my_waitlist_position: int | None = None
 
 
 class BulkSessionCreate(Schema):

@@ -4,8 +4,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-os.environ["DATABASE_URL"] = f"sqlite:///{ROOT / 'test.db'}"
+# CI also runs the suite against PostgreSQL: TEST_DATABASE_URL=postgresql+psycopg://...
+os.environ["DATABASE_URL"] = os.environ.get("TEST_DATABASE_URL") or f"sqlite:///{ROOT / 'test.db'}"
 os.environ["SCHEDULER_INTERVAL_SECONDS"] = "999999"
+os.environ["REMINDER_INTERVAL_SECONDS"] = "0"
+os.environ["BACKUP_HOUR"] = "24"  # no automatic daily backup during tests
+os.environ["BACKUP_DIR"] = str(ROOT / "test_backups")
+os.environ["PUSH_KEYS_FILE"] = str(ROOT / "test_backups" / "vapid.json")
 os.environ["EMAIL_OUTBOX_DIR"] = str(ROOT / "test_outbox")
 os.environ["UPLOAD_DIR"] = str(ROOT / "test_uploads")
 os.environ["SMTP_HOST"] = ""
