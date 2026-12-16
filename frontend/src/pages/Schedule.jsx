@@ -14,7 +14,7 @@ import {
   startOfWeek,
 } from 'date-fns'
 import { dateLocale } from '@/i18n/dateLocale'
-import { Ban, CalendarDays, ChevronLeft, ChevronRight, Clock, MapPin, Plus, QrCode, User } from 'lucide-react'
+import { Ban, CalendarDays, Check, ChevronLeft, ChevronRight, Clock, Hourglass, MapPin, Plus, QrCode, User, Users } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '@/api/client'
@@ -206,6 +206,62 @@ function MonthGrid({ anchor, sessions, colorOf, onDay }) {
   )
 }
 
+/** Booking block for athletes / parents: book, cancel, or queue up when the session is full. */
+function MemberBooking({ session: s, kids, kidId, setKidId, actions: { book, unbook, joinQueue, leaveQueue } }) {
+  const full = s.free_seats === 0
+  const busy = book.isPending || unbook.isPending || joinQueue.isPending || leaveQueue.isPending
+  return (
+    <div className="w-full space-y-3">
+      {kids.length > 1 && (
+        <Select
+          value={String(kidId)}
+          onChange={(e) => setKidId(e.target.value)}
+          options={kids.map((k) => ({ value: String(k.athlete.id), label: k.athlete.full_name }))}
+        />
+      )}
+      {s.my_booked ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-emerald-50 p-3">
+          <span className="flex items-center gap-2 text-sm font-semibold text-emerald-700">
+            <Check className="size-4" /> Вы записаны
+          </span>
+          <Button variant="danger-ghost" size="sm" loading={unbook.isPending} disabled={busy} onClick={() => unbook.mutate(s.id)}>
+            Отменить запись
+          </Button>
+        </div>
+      ) : s.my_waitlist_position ? (
+        <div className="space-y-2 rounded-xl bg-amber-50 p-3">
+          <p className="flex items-center gap-2 text-sm font-semibold text-amber-800">
+            <Hourglass className="size-4" /> Вы в листе ожидания: место №{s.my_waitlist_position}
+          </p>
+          <p className="text-[13px] leading-snug text-amber-700">Как только кто-то отменит запись, мы запишем вас автоматически и пришлём уведомление.</p>
+          <div className="flex justify-end">
+            <Button variant="secondary" size="sm" loading={leaveQueue.isPending} disabled={busy} onClick={() => leaveQueue.mutate(s.id)}>
+              Выйти из очереди
+            </Button>
+          </div>
+        </div>
+      ) : full ? (
+        <div className="space-y-2 rounded-xl bg-slate-50 p-3">
+          <p className="text-sm text-slate-600">
+            Все места заняты{s.waitlist_count ? `, в очереди: ${s.waitlist_count}` : ''}. Встаньте в лист ожидания — освободится место, запишем вас сами.
+          </p>
+          <div className="flex justify-end">
+            <Button icon={Hourglass} loading={joinQueue.isPending} disabled={busy} onClick={() => joinQueue.mutate(s.id)}>
+              Встать в очередь
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <div className="flex justify-end">
+          <Button icon={Check} loading={book.isPending} disabled={busy} onClick={() => book.mutate(s.id)}>
+            Записаться
+          </Button>
+        </div>
+      )}
+    </div>
+  )
+}
+
 export default function Schedule() {
   const navigate = useNavigate()
   const refs = useRefs()
@@ -241,7 +297,18 @@ export default function Schedule() {
   const create = useApiMutation((b) => api.post('/sessions', b), { invalidate: inv, success: 'Занятие создано', onSuccess: () => setForm(null) })
   const update = useApiMutation(({ id, ...b }) => api.patch(`/sessions/${id}`, b), { invalidate: inv, success: 'Сохранено', onSuccess: () => setForm(null) })
   const cancel = useApiMutation((id) => api.post(`/sessions/${id}/cancel`), { invalidate: inv, success: 'Занятие отменено', onSuccess: () => setOpened(null) })
-  const book = useApiMutation((id) => api.post(`/sessions/${id}/book`), { invalidate: inv, success: 'Вы записаны!', onSuccess: () => setOpened(null) })
+  // athletes book themselves; parents choose which child
+  const { data: kids = [] } = useApi('cabinet', isMember ? '/me/athletes' : null)
+  const [kidId, setKidId] = useState('')
+  const who = kids.length > 1 ? { athlete_id: kidId || kids[0]?.athlete.id } : undefined
+  const done = { invalidate: inv, onSuccess: () => setOpened(null) }
+  const book = useApiMutation((id) => api.post(`/sessions/${id}/book`, null, { params: who }), { ...done, success: 'Вы записаны!' })
+  const unbook = useApiMutation((id) => api.delete(`/sessions/${id}/book`, { params: who }), { ...done, success: 'Запись отменена' })
+  const joinQueue = useApiMutation((id) => api.post(`/sessions/${id}/waitlist`, null, { params: who }), {
+    ...done,
+    success: (d) => `${d?.detail || 'Вы в листе ожидания'}. Если место освободится — запишем автоматически и пришлём уведомление`,
+  })
+  const leaveQueue = useApiMutation((id) => api.delete(`/sessions/${id}/waitlist`, { params: who }), { ...done, success: 'Вы вышли из листа ожидания' })
 
   const [searchParams, setSearchParams] = useSearchParams()
   useEffect(() => {
@@ -357,10 +424,27 @@ export default function Schedule() {
               </KeyValue>
               <KeyValue label={<span className="flex items-center gap-2"><User className="size-4" /> Тренер</span>}>{refs.coachById[opened.coach_id]?.full_name}</KeyValue>
               <KeyValue label={<span className="flex items-center gap-2"><MapPin className="size-4" /> Зал</span>}>{refs.hallById[opened.hall_id]?.name}</KeyValue>
-              <KeyValue label={<span className="flex items-center gap-2"><CalendarDays className="size-4" /> Отмечено</span>}>
-                {opened.attended_count}
-                {opened.capacity ? ` / ${opened.capacity}` : ''}
-              </KeyValue>
+              {isMember ? (
+                opened.capacity ? (
+                  <KeyValue label={<span className="flex items-center gap-2"><Users className="size-4" /> Свободных мест</span>}>
+                    <span className={clsx('font-semibold', opened.free_seats === 0 ? 'text-rose-600' : 'text-emerald-600')}>
+                      {opened.free_seats === 0 ? 'нет' : `${opened.free_seats} из ${opened.capacity}`}
+                    </span>
+                  </KeyValue>
+                ) : null
+              ) : (
+                <>
+                  <KeyValue label={<span className="flex items-center gap-2"><CalendarDays className="size-4" /> Отмечено</span>}>
+                    {opened.attended_count}
+                    {opened.capacity ? ` / ${opened.capacity}` : ''}
+                  </KeyValue>
+                  {(opened.booked_count > 0 || opened.waitlist_count > 0) && (
+                    <KeyValue label={<span className="flex items-center gap-2"><Users className="size-4" /> Запись</span>}>
+                      {opened.booked_count} записано{opened.waitlist_count ? ` · ${opened.waitlist_count} в очереди` : ''}
+                    </KeyValue>
+                  )}
+                </>
+              )}
             </div>
             {opened.notes && <p className="mt-3 rounded-xl bg-slate-50 p-3 text-sm text-slate-600">{opened.notes}</p>}
             <div className="mt-5 flex flex-wrap justify-end gap-2">
@@ -386,9 +470,13 @@ export default function Schedule() {
                 </>
               )}
               {isMember && opened.status === 'scheduled' && !opened.group_id && (
-                <Button loading={book.isPending} onClick={() => book.mutate(opened.id)}>
-                  Записаться
-                </Button>
+                <MemberBooking
+                  session={opened}
+                  kids={kids}
+                  kidId={kidId || kids[0]?.athlete.id}
+                  setKidId={setKidId}
+                  actions={{ book, unbook, joinQueue, leaveQueue }}
+                />
               )}
             </div>
           </div>

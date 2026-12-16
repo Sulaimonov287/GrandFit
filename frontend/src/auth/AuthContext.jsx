@@ -1,3 +1,4 @@
+import { disablePush } from '@/pwa/push'
 import { useQueryClient } from '@tanstack/react-query'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { api, clubStore, tokenStore } from '@/api/client'
@@ -64,6 +65,7 @@ export function AuthProvider({ children }) {
   const registerClub = useCallback(async (payload) => (await api.post('/auth/register-club', payload)).data, [])
 
   const logout = useCallback(() => {
+    disablePush({ silent: true, token: tokenStore.get() }) // a shared phone must not keep getting the previous user's notifications
     tokenStore.clear()
     qc.clear()
     setUser(null)

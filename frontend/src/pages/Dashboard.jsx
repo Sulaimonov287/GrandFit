@@ -1,3 +1,4 @@
+import { PushPrompt } from '@/pwa/push'
 import { AlertCircle, CalendarClock, CreditCard, Target, Users, Wallet } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
@@ -24,6 +25,7 @@ export default function Dashboard() {
   return (
     <div className="space-y-6">
       <TodayPulse sessions={data?.today_sessions || []} kpi={k} />
+      <PushPrompt />
 
       {isAdmin && <StartChecklist athletesCount={k?.athletes_active ?? 0} />}
       <QuickActions />

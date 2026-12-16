@@ -27,6 +27,7 @@ const Settings = lazy(() => import('./pages/settings/Settings'))
 const PlatformDashboard = lazy(() => import('./pages/platform/PlatformDashboard'))
 const PlatformClubs = lazy(() => import('./pages/platform/PlatformClubs'))
 const PlatformUsers = lazy(() => import('./pages/platform/PlatformUsers'))
+const PlatformSystem = lazy(() => import('./pages/platform/PlatformSystem'))
 const ClubsDirectory = lazy(() => import('./pages/explore/Clubs'))
 const CoachesDirectory = lazy(() => import('./pages/explore/Coaches'))
 const Cabinet = lazy(() => import('./pages/cabinet/Cabinet'))
@@ -136,6 +137,7 @@ export default function App() {
           <Route path="platform" element={<Guard allow={['isSuper']}><PlatformDashboard /></Guard>} />
           <Route path="platform/clubs" element={<Guard allow={['isSuper']}><PlatformClubs /></Guard>} />
           <Route path="platform/users" element={<Guard allow={['isSuper']}><PlatformUsers /></Guard>} />
+          <Route path="platform/system" element={<Guard allow={['isSuper']}><PlatformSystem /></Guard>} />
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>

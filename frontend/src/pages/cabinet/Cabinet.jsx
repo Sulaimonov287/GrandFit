@@ -4,6 +4,7 @@ import { QRCodeSVG } from 'qrcode.react'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { HelpBanner } from '@/components/HelpBanner'
+import { PushPrompt } from '@/pwa/push'
 import { useApi } from '@/api/hooks'
 import { useAuth } from '@/auth/AuthContext'
 import { AthleteStats } from '@/components/AthleteStats'
@@ -128,6 +129,7 @@ export default function Cabinet() {
         </h1>
         <p className="mt-1 text-sm text-slate-500">{user.club?.name}</p>
       </div>
+      <PushPrompt />
       <HelpBanner id="cabinet" title="Это ваш кабинет" steps={['QR-код — ваш пропуск: покажите его на рецепции', 'Во вкладке «Мои группы» — дни и часы тренировок и кнопка «Написать тренеру»', 'В меню «Мой день» — план, питание и самочувствие']} />
 
       {data.length === 0 && (

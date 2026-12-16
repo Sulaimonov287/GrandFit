@@ -1,3 +1,4 @@
+import { PushSwitch } from '@/pwa/push'
 import clsx from 'clsx'
 import { Bell, CheckCheck, LogOut, Menu, MessagesSquare, Search, Undo2, X } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
@@ -234,6 +235,7 @@ function Notifications() {
                 </button>
               )}
             </div>
+            <PushSwitch />
             <div className="max-h-[420px] overflow-y-auto">
               {data.length === 0 && <p className="px-4 py-10 text-center text-sm text-slate-400">Нет уведомлений</p>}
               {data.map((n, i) => (
