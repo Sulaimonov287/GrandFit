@@ -8,6 +8,7 @@ sys.path.insert(0, str(ROOT))
 os.environ["DATABASE_URL"] = os.environ.get("TEST_DATABASE_URL") or f"sqlite:///{ROOT / 'test.db'}"
 os.environ["SCHEDULER_INTERVAL_SECONDS"] = "999999"
 os.environ["REMINDER_INTERVAL_SECONDS"] = "0"
+os.environ["EMAIL_DNS_CHECK"] = "0"  # no DNS lookups in tests (tests monkeypatch it where needed)
 os.environ["BACKUP_HOUR"] = "24"  # no automatic daily backup during tests
 os.environ["BACKUP_DIR"] = str(ROOT / "test_backups")
 os.environ["PUSH_KEYS_FILE"] = str(ROOT / "test_backups" / "vapid.json")
@@ -60,3 +61,22 @@ def parent(client):
 @pytest.fixture(scope="session")
 def superadmin(client):
     return _login(client, "super@grandfit.app")
+
+
+def email_code(client, email: str, path: str = "/auth/register/send-code", headers: dict | None = None) -> str:
+    """Request a code like the app does and read it from the letter (outbox in tests, no SMTP)."""
+    import time
+    from email import message_from_bytes, policy
+    from pathlib import Path
+
+    r = client.post(f"{API}{path}", json={"email": email}, headers=headers)
+    if r.status_code != 200:  # e.g. the address is taken: the registration call itself reports it
+        return "000000"
+    safe = "".join(ch if (ch.isalnum() or ch in "._@-") else "_" for ch in email)
+    for _ in range(20):
+        files = sorted(Path(os.environ["EMAIL_OUTBOX_DIR"]).glob(f"*_{safe}.eml"))
+        if files:
+            msg = message_from_bytes(files[-1].read_bytes(), policy=policy.default)
+            return str(msg["subject"]).split(" ")[0]
+        time.sleep(0.05)
+    raise AssertionError("no code letter for " + email)

@@ -6,7 +6,7 @@ from sqlalchemy import func, select
 from app.core.database import SessionLocal
 from app.models import Payment, PaymentEvent
 from app.services.payments.providers import get_provider
-from tests.conftest import API, _login
+from tests.conftest import API, _login, email_code
 
 OK_CARD = {"card_number": "9762 0000 0005 1234", "exp": "12/30", "cvc": "123"}
 DECLINE_CARD = {"card_number": "9762 0000 0007 0002", "exp": "12/30", "cvc": "123"}
@@ -369,7 +369,7 @@ def test_published_products_are_visible_to_every_club(client, superadmin):
     assert {"grandfit-arena", "club-0", "club-1"} <= all_sellers
     # a fresh club admin of a NEW club sees goods of other clubs in the marketplace
     r = client.post(f"{API}/auth/register-club", json={"club_name": "BasketballTeam", "full_name": "Тренер Баскет",
-                                                       "email": "basket@test.app", "password": "secret12"})
+                                                       "email": "basket@test.app", "email_code": email_code(client, "basket@test.app"), "password": "secret12"})
     assert r.status_code == 201
     app_ = next(a for a in client.get(f"{API}/platform/club-applications", headers=superadmin).json() if a["email"] == "basket@test.app")
     client.post(f"{API}/platform/club-applications/{app_['id']}/approve", headers=superadmin)

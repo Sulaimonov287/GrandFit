@@ -87,7 +87,8 @@ def person(gender: Gender) -> str:
 
 
 def user(db, email, name, role, club_id=None):
-    u = User(email=email, hashed_password=PASSWORD, full_name=name, role=role, club_id=club_id, phone="+992 90 000 00 00")
+    u = User(email=email, hashed_password=PASSWORD, full_name=name, role=role, club_id=club_id, phone="+992 90 000 00 00",
+             email_verified_at=datetime.now())  # demo accounts count as confirmed
     db.add(u)
     db.flush()
     return u

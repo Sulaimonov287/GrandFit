@@ -1,4 +1,4 @@
-from tests.conftest import API, _login
+from tests.conftest import API, _login, email_code
 
 
 def _super(client):
@@ -29,7 +29,7 @@ def test_super_manages_users_everywhere(client, admin):
 def test_super_deletes_club_and_plan(client):
     sup = _super(client)
     plan = client.post(f"{API}/platform/plans", json={"name": "Временный", "price_month": 5}, headers=sup).json()
-    r = client.post(f"{API}/auth/register-club", json={"club_name": "Удаляемый клуб", "full_name": "Владелец Временный", "email": "tmp.owner@test.app", "password": "secret1"})
+    r = client.post(f"{API}/auth/register-club", json={"club_name": "Удаляемый клуб", "full_name": "Владелец Временный", "email": "tmp.owner@test.app", "email_code": email_code(client, "tmp.owner@test.app"), "password": "secret1"})
     assert r.status_code in (200, 201), r.text
     club = next(c for c in client.get(f"{API}/platform/clubs", headers=sup).json() if c["name"] == "Удаляемый клуб")
     client.patch(f"{API}/platform/clubs/{club['id']}", json={"plan_id": plan["id"]}, headers=sup)
@@ -37,7 +37,7 @@ def test_super_deletes_club_and_plan(client):
     assert client.post(f"{API}/platform/club-applications/{app_['id']}/approve", headers=sup).status_code == 200
     owner = {"Authorization": "Bearer " + client.post(f"{API}/auth/login", data={"username": "tmp.owner@test.app", "password": "secret1"}).json()["access_token"]}
     # fill the club with data that must disappear together with it
-    a = client.post(f"{API}/athletes", json={"full_name": "Спортсмен Временный", "account": {"email": "tmp.ath@test.app", "password": "secret1"}}, headers=owner)
+    a = client.post(f"{API}/athletes", json={"full_name": "Спортсмен Временный", "account": {"email": "tmp.ath@test.app", "email_code": email_code(client, "tmp.ath@test.app"), "password": "secret1"}}, headers=owner)
     assert a.status_code == 201, a.text
     d = client.post(f"{API}/directions", json={"name": "Бокс"}, headers=owner)
     assert d.status_code == 201, d.text

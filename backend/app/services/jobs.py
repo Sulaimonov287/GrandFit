@@ -99,7 +99,6 @@ def send_session_reminders(db) -> int:
                 body=f"{s.title or group or 'Занятие'} в {s.start_at:%H:%M}{where}",
                 kind="session_reminder",
                 user_ids=[uid],
-                email=False,
             )
             db.add(SessionReminder(session_id=s.id, user_id=uid))
             sent += 1

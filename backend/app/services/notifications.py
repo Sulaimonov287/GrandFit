@@ -20,6 +20,8 @@ from app.core.config import settings
 from app.models import Athlete, Club, Notification, User
 from app.services import email as mail
 from app.services import push
+from app.services.preferences import wants_email
+from app.services.realtime import publish_after_commit
 
 # where the "open" button in an event email leads
 EMAIL_LINKS = {
@@ -79,7 +81,7 @@ def notify(
         if user is None:
             continue
         channels = ["in_app"]
-        if send_email and user.email and user.is_active:
+        if send_email and wants_email(user, kind):
             channels.append("email")
             mail.queue(user.email, title, title, body or "", club_id=club_id, kind=kind, club_name=club_name, cta_label=label, cta_path=link)
         if settings.TELEGRAM_BOT_TOKEN and user.telegram_chat_id:
@@ -99,6 +101,12 @@ def notify(
                 channels=channels,
             )
         )
+    # live: the bell updates and a toast pops up in every open tab right after the commit
+    publish_after_commit(
+        db,
+        recipients,
+        {"type": "notification", "kind": kind, "title": title, "body": body or "", "url": link},
+    )
     active = [uid for uid in with_push if (u := db.get(User, uid)) is not None and u.is_active]
     push.send(db, active, title, body or "", url=link, tag=kind)
     log.info("notify[%s] %s -> %d recipients", kind, title, len(recipients))

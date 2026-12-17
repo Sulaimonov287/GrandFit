@@ -33,6 +33,31 @@ class Base(DeclarativeBase):
     pass
 
 
+def init_schema() -> list[str]:
+    """Create missing tables and add missing NULLABLE columns to existing tables.
+
+    The platform has no Alembic history yet; new optional columns (like users.email_verified_at)
+    must still appear in an existing production database. Returns the added "table.column" names.
+    """
+    from sqlalchemy import inspect
+
+    import app.models  # noqa: F401  (register every table)
+
+    Base.metadata.create_all(bind=engine)
+    insp = inspect(engine)
+    added: list[str] = []
+    with engine.begin() as conn:
+        for table in Base.metadata.sorted_tables:
+            existing = {c["name"] for c in insp.get_columns(table.name)}
+            for col in table.columns:
+                if col.name in existing or not col.nullable or col.primary_key:
+                    continue
+                ddl_type = col.type.compile(dialect=engine.dialect)
+                conn.exec_driver_sql(f'ALTER TABLE "{table.name}" ADD COLUMN "{col.name}" {ddl_type}')
+                added.append(f"{table.name}.{col.name}")
+    return added
+
+
 def get_db() -> Generator[Session, None, None]:
     db = SessionLocal()
     try:

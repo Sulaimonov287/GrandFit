@@ -18,6 +18,7 @@ class CoachApplicationIn(Schema):
     specialization: str | None = Field(default=None, max_length=200)
     experience_years: int = Field(default=0, ge=0, le=70)
     message: str | None = Field(default=None, max_length=1000)
+    email_code: str | None = Field(None, max_length=12, description="Код из письма (POST /auth/register/send-code)")
 
 
 class ApplicantBrief(Schema):

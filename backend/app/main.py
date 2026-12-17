@@ -13,9 +13,10 @@ from fastapi.staticfiles import StaticFiles
 import app.models  # noqa: F401  (register all tables)
 from app.api.router import api_router
 from app.core.config import settings
-from app.core.database import Base, SessionLocal, engine
+from app.core.database import SessionLocal, engine, init_schema
 from app.services import monitor
 from app.services.backup import migrate_from_sqlite
+from app.services.realtime import bind_loop
 from app.services.jobs import periodic_jobs, periodic_reminders
 from app.services.home import get_home_club
 from app.services.metric_presets import ensure_presets
@@ -27,7 +28,10 @@ monitor.install()  # server errors -> journal in «Система» + alert to s
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     # Learning version: create tables automatically. Production: use Alembic migrations.
-    Base.metadata.create_all(bind=engine)
+    bind_loop(asyncio.get_running_loop())  # lets sync code push live events to open tabs
+    added = init_schema()
+    if added:
+        logging.getLogger("grandfit").info("schema: added columns %s", ", ".join(added))
     if settings.MIGRATE_FROM_SQLITE:  # one-time move of an old SQLite file into an empty PostgreSQL
         migrate_from_sqlite(settings.MIGRATE_FROM_SQLITE)
     with SessionLocal() as db:

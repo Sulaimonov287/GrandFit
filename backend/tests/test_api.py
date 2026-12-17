@@ -1,6 +1,6 @@
 from datetime import date, datetime, timedelta
 
-from tests.conftest import API
+from tests.conftest import API, email_code
 
 
 def test_health(client):
@@ -34,7 +34,7 @@ def test_club_registration_needs_platform_approval_and_isolation(client, superad
     """A new club is an application: closed until the platform admin approves it; then isolated from other tenants."""
     r = client.post(
         f"{API}/auth/register-club",
-        json={"club_name": "Новый клуб", "full_name": "Owner Two", "email": "owner2@test.app", "password": "secret123",
+        json={"club_name": "Новый клуб", "full_name": "Owner Two", "email": "owner2@test.app", "email_code": email_code(client, "owner2@test.app"), "password": "secret123",
               "city": "Душанбе", "sports": "Бокс", "message": "Хотим открыть зал"},
     )
     assert r.status_code == 201, r.text
@@ -65,7 +65,7 @@ def test_club_registration_needs_platform_approval_and_isolation(client, superad
 
 
 def test_club_application_rejected(client, superadmin, admin):
-    client.post(f"{API}/auth/register-club", json={"club_name": "Сомнительный клуб", "full_name": "Some One", "email": "dubious@test.app", "password": "secret123"})
+    client.post(f"{API}/auth/register-club", json={"club_name": "Сомнительный клуб", "full_name": "Some One", "email": "dubious@test.app", "email_code": email_code(client, "dubious@test.app"), "password": "secret123"})
     app_ = next(a for a in client.get(f"{API}/platform/club-applications", headers=superadmin).json() if a["club_name"] == "Сомнительный клуб")
     # a club admin is not a platform admin
     assert client.post(f"{API}/platform/club-applications/{app_['id']}/approve", headers=admin).status_code == 403

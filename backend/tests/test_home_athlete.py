@@ -1,8 +1,9 @@
-from tests.conftest import API
+from tests.conftest import API, email_code
 
 
 def _register(client, email="home.new@test.app", **extra):
     body = {"full_name": "Домашний Тест", "email": email, "password": "secret1", "gender": "female", "goal": "Набрать форму", **extra}
+    body.setdefault("email_code", email_code(client, email))
     return client.post(f"{API}/auth/register-home", json=body)
 
 

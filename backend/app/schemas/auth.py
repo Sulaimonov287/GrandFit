@@ -22,6 +22,7 @@ class UserRead(Schema):
     phone: str | None = None
     role: Role
     is_active: bool
+    email_verified: bool = False
     club_id: int | None = None
     club: ClubBrief | None = None
     created_at: datetime
@@ -38,6 +39,7 @@ class RegisterHomeIn(Schema):
 
     full_name: str = Field(min_length=2, max_length=160)
     email: EmailStr
+    email_code: str | None = Field(None, max_length=12, description="Код из письма (POST /auth/register/send-code); обязателен, если отправка писем подключена")
     password: str = Field(min_length=6, max_length=128)
     phone: str | None = Field(default=None, max_length=40)
     gender: Gender | None = None
@@ -49,6 +51,7 @@ class RegisterClubIn(Schema):
     club_name: str = Field(min_length=2, max_length=160)
     full_name: str = Field(min_length=2, max_length=160)
     email: EmailStr
+    email_code: str | None = Field(None, max_length=12, description="Код из письма (POST /auth/register/send-code); обязателен, если отправка писем подключена")
     password: str = Field(min_length=6, max_length=128)
     phone: str | None = None
     city: str | None = Field(default=None, max_length=120)

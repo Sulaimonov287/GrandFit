@@ -3,7 +3,7 @@ set -e
 mkdir -p /data/uploads /data/outbox /data/backups
 # create the tables, then (optionally) the first platform super admin from env;
 # an existing account is never changed, so a password changed on the site stays
-python -c "from app.core.database import engine, Base; import app.models; Base.metadata.create_all(bind=engine)"
+python -c "from app.core.database import init_schema; added = init_schema(); print('schema: added', added) if added else None"
 # moving to PostgreSQL: copy the old SQLite file into the EMPTY new database first,
 # before anything (like the super admin below) creates rows; a non-empty database is never touched
 if [ -n "$MIGRATE_FROM_SQLITE" ]; then

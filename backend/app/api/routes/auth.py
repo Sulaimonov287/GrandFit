@@ -3,7 +3,10 @@ import secrets
 from datetime import date, timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
+from pydantic import EmailStr, Field
+
+from app.schemas.common import Schema
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import select
 
@@ -15,7 +18,9 @@ from app.models import Athlete, Branch, Club, ClubApplication, CoachApplication,
 from app.models.base import now_local
 from app.schemas.auth import ClubApplicationSent, PasswordChange, ProfileUpdate, RegisterClubIn, RegisterHomeIn, TokenResponse, UserRead
 from app.services import email as mail
+from app.services import verification
 from app.services.home import get_home_club
+from app.services.preferences import EMAIL_CATEGORIES, email_prefs, set_email_prefs
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
 
@@ -76,6 +81,7 @@ def register_home(payload: RegisterHomeIn, db: DB):
     email = payload.email.lower()
     if db.scalar(select(User.id).where(User.email == email)):
         raise HTTPException(status.HTTP_409_CONFLICT, "Пользователь с таким email уже существует")
+    verified_at = _confirm_registration_code(db, email, payload.email_code)
     home = get_home_club(db)
     user = User(
         club_id=home.id,
@@ -84,6 +90,7 @@ def register_home(payload: RegisterHomeIn, db: DB):
         full_name=payload.full_name,
         phone=payload.phone,
         role=Role.home_athlete,
+        email_verified_at=verified_at,
     )
     db.add(user)
     db.flush()
@@ -104,6 +111,7 @@ def register_club(payload: RegisterClubIn, db: DB):
     email = payload.email.lower()
     if db.scalar(select(User.id).where(User.email == email)):
         raise HTTPException(status.HTTP_409_CONFLICT, "Пользователь с таким email уже существует")
+    verified_at = _confirm_registration_code(db, email, payload.email_code)
 
     trial_plan = db.scalar(select(SaasPlan).order_by(SaasPlan.price_month))
     club = Club(
@@ -125,6 +133,7 @@ def register_club(payload: RegisterClubIn, db: DB):
         phone=payload.phone,
         role=Role.club_admin,
         is_active=False,  # opens after the platform admin approves the application
+        email_verified_at=verified_at,
     )
     db.add(user)
     db.flush()
@@ -158,3 +167,143 @@ def change_password(payload: PasswordChange, user: CurrentUser, db: DB):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Текущий пароль указан неверно")
     user.hashed_password = hash_password(payload.new_password)
     db.commit()
+
+
+# ---------------------------------------------------------------- email confirmation
+class CodeIn(Schema):
+    code: str = Field(min_length=4, max_length=12)
+
+
+class ChangeEmailIn(Schema):
+    new_email: EmailStr
+    password: str
+
+
+class PrefsIn(Schema):
+    email: dict[str, bool]
+
+
+class EmailIn(Schema):
+    email: str = Field(max_length=200)
+
+
+def _code_error(exc: verification.CodeError) -> HTTPException:
+    headers = {"Retry-After": str(exc.retry_after)} if exc.retry_after else None
+    return HTTPException(exc.status, str(exc), headers=headers)
+
+
+def _confirm_registration_code(db: DB, email: str, code: str | None):
+    try:
+        return verification.confirm_registration(db, email, code)
+    except verification.CodeError as exc:
+        raise _code_error(exc) from exc
+
+
+def _client_ip(request: Request) -> str | None:
+    return request.client.host if request.client else None
+
+
+@router.post("/register/check-email", summary="Проверить адрес сразу при вводе: формат, домен, не занят ли")
+def register_check_email(payload: EmailIn, db: DB):
+    try:
+        email = verification.check_address(payload.email)
+    except verification.CodeError as exc:
+        raise _code_error(exc) from exc
+    if db.scalar(select(User.id).where(User.email == email)):
+        raise HTTPException(status.HTTP_409_CONFLICT, "Пользователь с таким email уже существует — войдите")
+    return {"email": email, "ok": True, "code_required": verification.codes_enabled()}
+
+
+@router.get("/register/config", summary="Нужен ли при регистрации код из письма")
+def register_config():
+    return {"email_code_required": verification.codes_enabled()}
+
+
+@router.post("/register/send-code", summary="Регистрация: отправить код на почту (без кода аккаунт не создаётся)")
+def register_send_code(payload: EmailIn, request: Request, db: DB):
+    try:
+        email = verification.check_address(payload.email)
+        if db.scalar(select(User.id).where(User.email == email)):
+            raise HTTPException(status.HTTP_409_CONFLICT, "Пользователь с таким email уже существует — войдите")
+        sent = verification.send_code(db, None, purpose="register", email=email, ip=_client_ip(request))
+    except verification.CodeError as exc:
+        raise _code_error(exc) from exc
+    return sent.__dict__
+
+
+@router.get("/email", summary="Статус почты: подтверждена ли, можно ли запросить код")
+def email_status(user: CurrentUser, db: DB):
+    ago = verification.last_sent_ago(db, user)
+    wait = max(0, int(verification.RESEND_AFTER.total_seconds() - ago) + 1) if ago is not None and ago < verification.RESEND_AFTER.total_seconds() else 0
+    return {
+        "email": user.email,
+        "masked": verification.mask(user.email),
+        "verified": user.email_verified,
+        "verified_at": user.email_verified_at,
+        "resend_in": wait,
+        "code_sent_recently": ago is not None and ago < verification.CODE_TTL.total_seconds(),
+        "mail_ready": verification.codes_enabled(),
+    }
+
+
+@router.post("/email/send-code", summary="Отправить код подтверждения на почту")
+def email_send_code(user: CurrentUser, request: Request, db: DB):
+    if user.email_verified:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Почта уже подтверждена")
+    try:
+        sent = verification.send_code(db, user, ip=_client_ip(request))
+    except verification.CodeError as exc:
+        raise _code_error(exc) from exc
+    return sent.__dict__
+
+
+@router.post("/email/verify", response_model=UserRead, summary="Подтвердить почту кодом из письма")
+def email_verify(payload: CodeIn, user: CurrentUser, db: DB):
+    try:
+        row = verification.check_code(db, user, payload.code)
+    except verification.CodeError as exc:
+        raise _code_error(exc) from exc
+    if row.purpose == "change":
+        if db.scalar(select(User.id).where(User.email == row.email, User.id != user.id)):
+            db.commit()
+            raise HTTPException(status.HTTP_409_CONFLICT, "Этот email уже занят другим аккаунтом")
+        user.email = row.email
+    user.email_verified_at = now_local()
+    db.commit()
+    db.refresh(user)
+    return user
+
+
+@router.post("/email/change", summary="Сменить почту: код уходит на новый адрес")
+def email_change(payload: ChangeEmailIn, user: CurrentUser, request: Request, db: DB):
+    if not verify_password(payload.password, user.hashed_password):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Пароль указан неверно")
+    new_email = payload.new_email.lower()
+    if new_email == user.email:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Это ваш текущий адрес")
+    if db.scalar(select(User.id).where(User.email == new_email)):
+        raise HTTPException(status.HTTP_409_CONFLICT, "Этот email уже занят другим аккаунтом")
+    try:
+        sent = verification.send_code(db, user, purpose="change", email=new_email, ip=_client_ip(request))
+    except verification.CodeError as exc:
+        raise _code_error(exc) from exc
+    return sent.__dict__
+
+
+@router.get("/notification-prefs", summary="Какие уведомления присылать на почту")
+def get_prefs(user: CurrentUser):
+    current = email_prefs(user)
+    return {
+        "email_verified": user.email_verified,
+        "categories": [
+            {"key": key, "title": title, "description": desc, "email": current[key]}
+            for key, (title, desc, _) in EMAIL_CATEGORIES.items()
+        ],
+    }
+
+
+@router.put("/notification-prefs", summary="Сохранить настройки уведомлений")
+def put_prefs(payload: PrefsIn, user: CurrentUser, db: DB):
+    set_email_prefs(user, payload.email)
+    db.commit()
+    return get_prefs(user)

@@ -64,3 +64,40 @@ class ConnectionManager:
 
 
 manager = ConnectionManager()
+
+
+# ---------------------------------------------------------------- live events from sync code
+# Notifications are created in ordinary (threadpool) endpoints and background jobs. They are queued
+# on the DB session and pushed to open tabs only AFTER the transaction commits, so the browser
+# never refetches data that is not saved yet.
+from sqlalchemy import event  # noqa: E402
+from sqlalchemy.orm import Session  # noqa: E402
+
+_loop: asyncio.AbstractEventLoop | None = None
+_PENDING = "realtime_pending"
+
+
+def bind_loop(loop: asyncio.AbstractEventLoop) -> None:
+    global _loop
+    _loop = loop
+
+
+def publish_after_commit(db: Session, user_ids, payload: dict) -> None:
+    db.info.setdefault(_PENDING, []).append((list(set(user_ids)), payload))
+
+
+@event.listens_for(Session, "after_commit")
+def _flush_realtime(session: Session) -> None:
+    pending = session.info.pop(_PENDING, None)
+    if not pending or _loop is None or _loop.is_closed():
+        return
+    for user_ids, payload in pending:
+        try:
+            asyncio.run_coroutine_threadsafe(manager.send_many(user_ids, payload), _loop)
+        except RuntimeError:  # loop shutting down
+            return
+
+
+@event.listens_for(Session, "after_rollback")
+def _drop_realtime(session: Session) -> None:
+    session.info.pop(_PENDING, None)

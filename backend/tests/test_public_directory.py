@@ -1,4 +1,4 @@
-from tests.conftest import API
+from tests.conftest import API, email_code
 
 
 def test_guest_sees_clubs_and_coaches(client, admin):
@@ -15,7 +15,7 @@ def test_guest_sees_clubs_and_coaches(client, admin):
     assert mine and all(c["club"]["slug"] == "grandfit-arena" for c in mine)
 
     # a club that is not approved yet is not public
-    client.post(f"{API}/auth/register-club", json={"club_name": "Неодобренный клуб", "full_name": "Кто То", "email": "pending.club@test.app", "password": "secret1"})
+    client.post(f"{API}/auth/register-club", json={"club_name": "Неодобренный клуб", "full_name": "Кто То", "email": "pending.club@test.app", "email_code": email_code(client, "pending.club@test.app"), "password": "secret1"})
     assert "Неодобренный клуб" not in {c["name"] for c in client.get(f"{API}/public/clubs").json()}
 
 

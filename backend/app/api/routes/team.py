@@ -35,6 +35,7 @@ from app.schemas.team import (
     TeamPerson,
 )
 from app.schemas.training import GroupRead
+from app.services import verification
 from app.services.home import NOT_HOME
 from app.services.notifications import notify
 from app.services.schedule import notify_group_join
@@ -69,9 +70,15 @@ def apply_as_coach(payload: CoachApplicationIn, db: DB):
         direction = db.get(SportDirection, payload.direction_id)
         if direction is None or direction.club_id != club.id:
             raise HTTPException(status.HTTP_400_BAD_REQUEST, "Направление не найдено в этом клубе")
+    email = _email_free(db, payload.email)
+    try:
+        verified_at = verification.confirm_registration(db, email, payload.email_code)
+    except verification.CodeError as exc:
+        raise HTTPException(exc.status, str(exc)) from exc
     user = User(
         club_id=club.id,
-        email=_email_free(db, payload.email),
+        email=email,
+        email_verified_at=verified_at,
         hashed_password=hash_password(payload.password),
         full_name=payload.full_name,
         phone=payload.phone,

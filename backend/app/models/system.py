@@ -47,3 +47,19 @@ class SessionReminder(IdMixin, Base):
     session_id: Mapped[int] = mapped_column(ForeignKey("training_sessions.id", ondelete="CASCADE"), index=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     sent_at: Mapped[datetime] = mapped_column(DateTime, default=now_local)
+
+
+class EmailCode(IdMixin, TimestampMixin, Base):
+    """One-time 6-digit code sent by email (confirm the address / change it). Only a hash is stored."""
+
+    __tablename__ = "email_codes"
+
+    # NULL while registering: the account does not exist until the code is confirmed
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    purpose: Mapped[str] = mapped_column(String(20), default="verify")  # register | verify | change
+    email: Mapped[str] = mapped_column(String(160), index=True)  # where the code went
+    ip: Mapped[str | None] = mapped_column(String(64))
+    code_hash: Mapped[str] = mapped_column(String(64))
+    expires_at: Mapped[datetime] = mapped_column(DateTime)
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    used_at: Mapped[datetime | None] = mapped_column(DateTime)

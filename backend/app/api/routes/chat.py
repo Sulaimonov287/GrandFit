@@ -74,7 +74,9 @@ def _email_if_offline(message: ChatMessage, thread: ChatThread) -> None:
         return
     recipient = thread.peer_of(message.sender_id)
     sender = thread.peer_of(recipient.id)
-    if manager.is_online(recipient.id) or not recipient.email:
+    from app.services.preferences import wants_email
+
+    if manager.is_online(recipient.id) or not wants_email(recipient, "chat"):
         return
     key = (thread.id, recipient.id)
     now = time.monotonic()

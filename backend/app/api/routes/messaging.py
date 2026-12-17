@@ -23,6 +23,8 @@ from app.models import Athlete, Broadcast, Club, EmailLog, Group, GroupMember, N
 from app.schemas.common import Schema
 from app.services import email as mail
 from app.services.chat import contact_ids
+from app.services.preferences import wants_email
+from app.services.realtime import publish_after_commit
 
 router = APIRouter(tags=["Messaging"])
 
@@ -111,10 +113,15 @@ def send_broadcast(payload: BroadcastIn, ctx: StaffCtx, db: DB):
         if "in_app" in payload.channels:
             db.add(Notification(club_id=ctx.club_id, user_id=u.id, kind="broadcast", title=payload.subject,
                                 body=f"{payload.body[:400]}\n— {ctx.user.full_name}", channels=list(payload.channels)))
+    if "in_app" in payload.channels:
+        publish_after_commit(db, [u.id for u in users], {
+            "type": "notification", "kind": "broadcast", "title": payload.subject,
+            "body": f"{payload.body[:400]}\n— {ctx.user.full_name}", "url": None,
+        })
     db.commit()
     if "email" in payload.channels:
         for u in users:
-            if u.email:
+            if wants_email(u, "broadcast"):  # confirmed address, «Клуб» emails kept on
                 mail.queue(
                     u.email,
                     payload.subject,

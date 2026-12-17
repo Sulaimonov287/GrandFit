@@ -1,6 +1,6 @@
 from datetime import date, datetime, timedelta
 
-from tests.conftest import API, _login
+from tests.conftest import API, _login, email_code
 
 
 def _token(headers):
@@ -149,6 +149,7 @@ def test_coach_application_flow(client, admin):
     r = client.post(f"{API}/public/coach-applications", json={
         "club_slug": club["slug"], "full_name": "Новый Тренер", "email": "newcoach@test.app", "password": "secret1",
         "direction_id": club["directions"][0]["id"], "specialization": "Бокс", "experience_years": 3,
+        "email_code": email_code(client, "newcoach@test.app"),
     })
     assert r.status_code == 201, r.text
     # cannot log in until approved
@@ -188,7 +189,8 @@ def test_coach_application_flow(client, admin):
 
 def test_coach_application_reject(client, admin):
     client.post(f"{API}/public/coach-applications", json={"club_slug": "grandfit-arena", "full_name": "Отказной Тренер",
-                                                          "email": "rejected@test.app", "password": "secret1"})
+                                                          "email": "rejected@test.app", "password": "secret1",
+                                                          "email_code": email_code(client, "rejected@test.app")})
     app_ = next(a for a in client.get(f"{API}/coach-applications", headers=admin).json() if a["user"]["email"] == "rejected@test.app")
     client.post(f"{API}/coach-applications/{app_['id']}/reject", json={"reason": "Нет вакансий"}, headers=admin)
     r = client.post(f"{API}/auth/login", data={"username": "rejected@test.app", "password": "secret1"})

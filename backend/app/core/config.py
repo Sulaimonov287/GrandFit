@@ -101,6 +101,11 @@ class Settings(BaseSettings):
     VAPID_SUBJECT: str = "mailto:admin@grandfit.app"
     PUSH_KEYS_FILE: str = "vapid.json"
 
+    # ---- Real email addresses: the domain must receive mail (DNS MX check) and the person confirms
+    # the address with a code from the letter before registration completes.
+    EMAIL_DNS_CHECK: bool = True
+    EMAIL_DNS_TIMEOUT: int = 5
+
     # ---- Monitoring: server errors are journaled; super admins get one email per window
     ERROR_ALERT_MINUTES: int = 30
 
