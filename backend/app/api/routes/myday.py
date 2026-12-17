@@ -90,7 +90,7 @@ def my_day(ctx: MemberCtx, db: DB, day: date = Query(default_factory=date.today)
     ).all()
 
     workouts = []
-    for plan in db.scalars(select(TrainingPlan).where(TrainingPlan.athlete_id == athlete.id)):
+    for plan in db.scalars(select(TrainingPlan).where(TrainingPlan.athlete_id == athlete.id).order_by(TrainingPlan.id)):
         if not _active_on(plan, day):
             continue
         for d in plan.days:
@@ -99,7 +99,7 @@ def my_day(ctx: MemberCtx, db: DB, day: date = Query(default_factory=date.today)
 
     nutrition = [
         NutritionPlanRead.model_validate(p)
-        for p in db.scalars(select(NutritionPlan).where(NutritionPlan.athlete_id == athlete.id))
+        for p in db.scalars(select(NutritionPlan).where(NutritionPlan.athlete_id == athlete.id).order_by(NutritionPlan.id))
         if _active_on(p, day)
     ]
 
