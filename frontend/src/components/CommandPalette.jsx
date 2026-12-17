@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { CornerDownLeft, Search, User } from 'lucide-react'
+import { CircleUser, CornerDownLeft, Search, User } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -21,7 +21,7 @@ export function CommandPalette({ open, onClose }) {
   const { data: athletes = [] } = useApi('athletes', '/athletes', { q: search, limit: 6 }, { enabled: open && auth.isStaff && search.length >= 2 })
 
   const items = useMemo(() => {
-    const pages = navFor(auth)
+    const pages = [...navFor(auth), { section: 'Аккаунт', items: [{ to: '/account', label: 'Мой профиль', hint: 'Почта, уведомления, пароль', icon: CircleUser }] }]
       .flatMap((s) => s.items.map((i) => ({ ...i, group: s.section })))
       .filter((i) => !search || i.label.toLowerCase().includes(search.toLowerCase()))
       .map((i) => ({ key: i.to, label: i.label, hint: i.hint || i.group, icon: i.icon, to: i.to }))

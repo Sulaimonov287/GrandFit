@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 import { api, errorMessage } from '@/api/client'
 import { useApi } from '@/api/hooks'
 import { useAuth } from '@/auth/AuthContext'
+import { CodeStep, useCodeGate, useEmailCheck } from '@/components/EmailCode'
 import { EASE_OUT } from '@/components/motion'
 import { Button, Field, Input, Select, Textarea } from '@/components/ui'
 import { AuthShell } from './AuthShell'
@@ -17,6 +18,55 @@ const MODES = [
   { value: 'coach', icon: Dumbbell, title: 'Я тренер', text: 'Заявка в клуб' },
 ]
 
+/** Email that must be real: checked when the field is left, a code is sent to it before the account is created. */
+function EmailField({ value, onChange, check, placeholder, autoComplete = 'email' }) {
+  const error = check.suggestion ? (
+    <>
+      Похоже на опечатку. Вы имели в виду{' '}
+      <button type="button" className="cursor-pointer font-semibold underline underline-offset-2" onClick={() => { onChange({ target: { value: check.suggestion } }); check.verify(check.suggestion) }}>
+        {check.suggestion}
+      </button>
+      ?
+    </>
+  ) : check.error
+  return (
+    <Field label="Email" required error={error} hint={check.checking ? 'Проверяем адрес…' : 'Пришлём на него код подтверждения'}>
+      <Input
+        icon={Mail}
+        type="email"
+        required
+        value={value}
+        onChange={onChange}
+        onBlur={check.onBlur}
+        placeholder={placeholder}
+        autoComplete={autoComplete}
+        aria-invalid={!!check.error}
+        className={check.error ? 'border-rose-400 focus:border-rose-500' : undefined}
+      />
+    </Field>
+  )
+}
+
+/** Submit through the email gate: check the address, send the code (if mail delivery is on), then `finish(code)`. */
+function useGatedSubmit(email, finish) {
+  const check = useEmailCheck(email)
+  const gate = useCodeGate()
+  const [loading, setLoading] = useState(false)
+  const submit = async (e) => {
+    e.preventDefault()
+    if (!(await check.verify())) return
+    setLoading(true)
+    try {
+      await gate.start(email.trim(), finish)
+    } catch (err) {
+      toast.error(errorMessage(err))
+    } finally {
+      setLoading(false)
+    }
+  }
+  return { check, gate, loading, submit }
+}
+
 const GOALS = ['Похудеть', 'Набрать мышечную массу', 'Поддерживать форму', 'Стать сильнее', 'Стать выносливее']
 
 /** «Тренируюсь дома»: own account right away, then plans, «Мой день» and the AI coach. */
@@ -24,22 +74,18 @@ function HomeForm() {
   const { registerHome } = useAuth()
   const navigate = useNavigate()
   const [form, setForm] = useState({ full_name: '', email: '', password: '', gender: '', birth_date: '', goal: '' })
-  const [loading, setLoading] = useState(false)
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
 
-  const submit = async (e) => {
-    e.preventDefault()
-    setLoading(true)
-    try {
-      const user = await registerHome({ ...form, gender: form.gender || null, birth_date: form.birth_date || null, goal: form.goal || null })
-      toast.success(`Аккаунт создан, ${user.full_name.split(' ')[0]}! Начнём с плана.`)
-      navigate('/ai-coach', { replace: true })
-    } catch (err) {
-      toast.error(errorMessage(err))
-    } finally {
-      setLoading(false)
-    }
+  const finish = async (code) => {
+    const user = await registerHome({
+      ...form, email: form.email.trim(), gender: form.gender || null, birth_date: form.birth_date || null, goal: form.goal || null, email_code: code,
+    })
+    toast.success(`Аккаунт создан, ${user.full_name.split(' ')[0]}! Начнём с плана.`)
+    navigate('/ai-coach', { replace: true })
   }
+  const { check, gate, loading, submit } = useGatedSubmit(form.email, finish)
+
+  if (gate.sent) return <CodeStep {...gate.stepProps(finish)} submitLabel="Создать аккаунт" />
 
   return (
     <form onSubmit={submit} className="space-y-4">
@@ -47,9 +93,7 @@ function HomeForm() {
         <Input icon={User} required minLength={2} value={form.full_name} onChange={set('full_name')} placeholder="Имя Фамилия" autoComplete="name" />
       </Field>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Field label="Email" required>
-          <Input icon={Mail} type="email" required value={form.email} onChange={set('email')} placeholder="you@mail.com" autoComplete="email" />
-        </Field>
+        <EmailField value={form.email} onChange={set('email')} check={check} placeholder="you@mail.com" />
         <Field label="Пароль" required hint="Не короче 6 символов">
           <Input icon={Lock} type="password" required minLength={6} value={form.password} onChange={set('password')} placeholder="••••••" autoComplete="new-password" />
         </Field>
@@ -90,21 +134,17 @@ function HomeForm() {
 function ClubForm({ onDone }) {
   const { registerClub } = useAuth()
   const [form, setForm] = useState({ club_name: '', city: '', sports: '', full_name: '', email: '', phone: '', password: '', message: '' })
-  const [loading, setLoading] = useState(false)
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
 
-  const submit = async (e) => {
-    e.preventDefault()
-    setLoading(true)
-    try {
-      const data = await registerClub({ ...form, phone: form.phone || null, city: form.city || null, sports: form.sports || null, message: form.message || null })
-      onDone({ kind: 'club', club: data.club, email: data.email })
-    } catch (err) {
-      toast.error(errorMessage(err))
-    } finally {
-      setLoading(false)
-    }
+  const finish = async (code) => {
+    const data = await registerClub({
+      ...form, email: form.email.trim(), phone: form.phone || null, city: form.city || null, sports: form.sports || null, message: form.message || null, email_code: code,
+    })
+    onDone({ kind: 'club', club: data.club, email: data.email })
   }
+  const { check, gate, loading, submit } = useGatedSubmit(form.email, finish)
+
+  if (gate.sent) return <CodeStep {...gate.stepProps(finish)} submitLabel="Отправить заявку" />
 
   return (
     <form onSubmit={submit} className="space-y-4">
@@ -123,9 +163,7 @@ function ClubForm({ onDone }) {
         <Input icon={User} required minLength={2} value={form.full_name} onChange={set('full_name')} placeholder="Фамилия Имя" />
       </Field>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Field label="Email" required>
-          <Input icon={Mail} type="email" required value={form.email} onChange={set('email')} placeholder="owner@club.com" />
-        </Field>
+        <EmailField value={form.email} onChange={set('email')} check={check} placeholder="owner@club.com" />
         <Field label="Телефон">
           <Input icon={Phone} value={form.phone} onChange={set('phone')} placeholder="+992 …" />
         </Field>
@@ -146,29 +184,25 @@ function ClubForm({ onDone }) {
 function CoachForm({ onDone }) {
   const { data: clubs = [] } = useApi('clubs-directory', '/public/clubs-directory')
   const [form, setForm] = useState({ club_slug: '', direction_id: '', full_name: '', email: '', phone: '', password: '', specialization: '', experience_years: '', message: '' })
-  const [loading, setLoading] = useState(false)
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
   const club = clubs.find((c) => c.slug === form.club_slug)
 
-  const submit = async (e) => {
-    e.preventDefault()
-    setLoading(true)
-    try {
-      const { data } = await api.post('/public/coach-applications', {
-        ...form,
-        direction_id: form.direction_id ? Number(form.direction_id) : null,
-        experience_years: Number(form.experience_years || 0),
-        phone: form.phone || null,
-        specialization: form.specialization || null,
-        message: form.message || null,
-      })
-      onDone({ kind: 'coach', club: data.club, email: form.email })
-    } catch (err) {
-      toast.error(errorMessage(err))
-    } finally {
-      setLoading(false)
-    }
+  const finish = async (code) => {
+    const { data } = await api.post('/public/coach-applications', {
+      ...form,
+      email: form.email.trim(),
+      direction_id: form.direction_id ? Number(form.direction_id) : null,
+      experience_years: Number(form.experience_years || 0),
+      phone: form.phone || null,
+      specialization: form.specialization || null,
+      message: form.message || null,
+      email_code: code,
+    })
+    onDone({ kind: 'coach', club: data.club, email: form.email.trim() })
   }
+  const { check, gate, loading, submit } = useGatedSubmit(form.email, finish)
+
+  if (gate.sent) return <CodeStep {...gate.stepProps(finish)} submitLabel="Отправить заявку" />
 
   return (
     <form onSubmit={submit} className="space-y-4">
@@ -184,9 +218,7 @@ function CoachForm({ onDone }) {
         <Input icon={User} required minLength={2} value={form.full_name} onChange={set('full_name')} placeholder="Фамилия Имя" />
       </Field>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Field label="Email" required>
-          <Input icon={Mail} type="email" required value={form.email} onChange={set('email')} placeholder="coach@mail.com" />
-        </Field>
+        <EmailField value={form.email} onChange={set('email')} check={check} placeholder="coach@mail.com" />
         <Field label="Телефон">
           <Input icon={Phone} value={form.phone} onChange={set('phone')} placeholder="+992 …" />
         </Field>

@@ -9,6 +9,7 @@ import { useApi, useApiMutation } from '@/api/hooks'
 import { useAuth } from '@/auth/AuthContext'
 import { AssistantLauncher, AssistantPanel } from '@/assistant/AssistantPanel'
 import { CommandPalette } from '@/components/CommandPalette'
+import { EmailVerifyBanner } from '@/components/EmailVerifyBanner'
 import { Onboarding } from '@/components/Onboarding'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
 import { PrefsMenu, ThemeToggle } from '@/components/PrefsControls'
@@ -169,15 +170,19 @@ function Sidebar({ open, onClose }) {
         <div className="relative space-y-2 border-t border-white/5 p-3">
           <InstallApp tone="dark" compact className="justify-start [&>*]:flex-1" />
           <RoleBadge />
-          <div className="flex items-center gap-3 rounded-xl px-2 py-1">
-            <div className="relative">
-              <Avatar name={auth.user?.full_name} size="sm" />
-              <span className="absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full bg-emerald-400 ring-2 ring-ink-950" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold text-white">{auth.user?.full_name}</p>
-              <p className="truncate text-xs text-slate-500">{ROLES[auth.role]}</p>
-            </div>
+          <div className="flex items-center gap-1 rounded-xl">
+            <Link to="/account" onClick={onClose} title="Мой профиль" className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-2 py-1 transition hover:bg-white/5">
+              <div className="relative">
+                <Avatar name={auth.user?.full_name} size="sm" />
+                <span className="absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full bg-emerald-400 ring-2 ring-ink-950" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold text-white">{auth.user?.full_name}</p>
+                <p className="truncate text-xs text-slate-500">
+                  {auth.user && !auth.user.email_verified ? <span className="text-amber-400">Почта не подтверждена</span> : ROLES[auth.role]}
+                </p>
+              </div>
+            </Link>
             <button onClick={auth.logout} title="Выйти" className="cursor-pointer rounded-lg p-2 text-slate-500 transition hover:bg-white/5 hover:text-rose-400">
               <LogOut className="size-4" />
             </button>
@@ -257,6 +262,9 @@ function Notifications() {
                 </motion.div>
               ))}
             </div>
+            <Link to="/account#notifications" onClick={() => setOpen(false)} className="block border-t border-slate-100 px-4 py-2.5 text-center text-xs font-medium text-brand-600 hover:bg-slate-50">
+              Настроить уведомления
+            </Link>
           </motion.div>
         )}
       </AnimatePresence>
@@ -351,6 +359,7 @@ export function AppLayout() {
           <Notifications />
         </header>
         <main className="mx-auto max-w-[1440px] overflow-x-clip px-4 pt-5 pb-24 sm:px-6 sm:py-6 lg:px-8 lg:py-8">
+          <EmailVerifyBanner />
           <AnimatePresence mode="wait" initial={false}>
             <PageTransition key={pageKey}>
               <Suspense fallback={<Spinner />}>

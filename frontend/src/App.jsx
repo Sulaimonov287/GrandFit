@@ -48,6 +48,7 @@ const ShopAdmin = lazy(() => import('./pages/market/ShopAdmin'))
 const ProductPage = lazy(() => import('./pages/market/ProductPage'))
 const MyProducts = lazy(() => import('./pages/market/MyProducts'))
 const Checkout = lazy(() => import('./pages/pay/Checkout'))
+const Account = lazy(() => import('./pages/account/Account'))
 
 function FullscreenLoader() {
   return (
@@ -109,6 +110,7 @@ export default function App() {
               </Suspense>
             }
           />
+          <Route path="account" element={<Account />} />
           <Route path="cabinet" element={<Guard allow={['isMember']}><Cabinet /></Guard>} />
           <Route path="my-day" element={<Guard allow={['isMember', 'isHome']}><MyDay /></Guard>} />
           <Route path="my-plans" element={<Guard allow={['isMember', 'isHome']}><MyPlans /></Guard>} />

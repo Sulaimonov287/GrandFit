@@ -83,6 +83,18 @@ export function RealtimeProvider({ children }) {
           }
           break
         }
+        case 'notification': {
+          // instant, like an SMS: the bell refreshes and a toast pops up in every open tab
+          qc.invalidateQueries({ queryKey: ['notifications'] })
+          if (evt.kind === 'chat') break // chat has its own toast above
+          const url = evt.url && evt.url.startsWith('/') ? evt.url : null
+          toast.message(evt.title, {
+            description: evt.body ? (evt.body.length > 140 ? `${evt.body.slice(0, 140)}…` : evt.body) : undefined,
+            duration: 8000,
+            action: url ? { label: 'Открыть', onClick: () => navigate(url) } : undefined,
+          })
+          break
+        }
         case 'read':
           qc.setQueryData(['chat-messages', evt.thread_id], (old) =>
             old?.map((x) => (x.sender_id !== evt.user_id && !x.read_at ? { ...x, read_at: new Date().toISOString() } : x)),
