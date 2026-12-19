@@ -4,13 +4,19 @@ from sqlalchemy import select
 from app.api.deps import DB, AdminCtx, MemberCtx, OwnerCtx, get_owned
 from app.core.enums import Role
 from app.core.security import hash_password
-from app.models import Club, User
+from app.models import Club, Coach, User
 from app.schemas.auth import StaffCreate, StaffUpdate, UserRead
 from app.schemas.club import ClubRead, ClubUpdate
 
 router = APIRouter(tags=["Club"])
 
 STAFF_ASSIGNABLE = {Role.club_admin, Role.manager, Role.coach}
+
+
+def ensure_coach_card(db: DB, user: User) -> None:
+    """A coach login needs a coach card: groups are led by cards, and «my athletes» come from those groups."""
+    if user.role == Role.coach and not db.scalar(select(Coach.id).where(Coach.user_id == user.id)):
+        db.add(Coach(club_id=user.club_id, user_id=user.id, full_name=user.full_name, phone=user.phone, email=user.email))
 
 
 @router.get("/club", response_model=ClubRead, summary="Текущий клуб")
@@ -55,6 +61,8 @@ def create_staff(payload: StaffCreate, ctx: OwnerCtx, db: DB):
         role=payload.role,
     )
     db.add(user)
+    db.flush()
+    ensure_coach_card(db, user)
     db.commit()
     db.refresh(user)
     return user
@@ -70,6 +78,7 @@ def update_staff(user_id: int, payload: StaffUpdate, ctx: OwnerCtx, db: DB):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Нельзя изменить собственную роль или отключить себя")
     for key, value in data.items():
         setattr(user, key, value)
+    ensure_coach_card(db, user)
     db.commit()
     return user
 

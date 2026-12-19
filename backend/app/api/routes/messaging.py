@@ -14,12 +14,12 @@ from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Query, status
 from pydantic import EmailStr, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.api.deps import DB, AdminCtx, Ctx, StaffCtx
 from app.core.config import settings
-from app.core.enums import ADMIN_ROLES, EmailStatus, Role
-from app.models import Athlete, Broadcast, Club, EmailLog, Group, GroupMember, Notification, User, parent_links
+from app.core.enums import ADMIN_ROLES, AthleteStatus, EmailStatus, Role
+from app.models import Athlete, Broadcast, Club, Coach, EmailLog, Group, GroupMember, Notification, User, parent_links
 from app.schemas.common import Schema
 from app.services import email as mail
 from app.services.chat import contact_ids
@@ -82,13 +82,37 @@ def resolve_recipients(db: DB, ctx: Ctx, audience: Audience) -> list[User]:
     return users
 
 
+def _without_account(db: DB, ctx: Ctx, audience: Audience, coach_groups: list[int] | None) -> int:
+    """Active athletes the audience is about who have no login yet — they cannot get the message."""
+    if audience.type == "users" or (audience.type == "roles" and Role.athlete not in (audience.roles or [Role.athlete])):
+        return 0
+    stmt = select(func.count(Athlete.id)).where(
+        Athlete.club_id == ctx.club_id, Athlete.status == AthleteStatus.active, Athlete.user_id.is_(None)
+    )
+    group_ids = audience.group_ids if audience.type == "groups" else None
+    if coach_groups is not None:  # a coach: only his own athletes count
+        group_ids = coach_groups if group_ids is None else [g for g in group_ids if g in coach_groups]
+    if group_ids is not None:
+        stmt = stmt.where(Athlete.id.in_(select(GroupMember.athlete_id).where(GroupMember.group_id.in_(group_ids))))
+    return db.scalar(stmt) or 0
+
+
 @router.post("/broadcasts/preview", summary="Сколько человек получат сообщение")
 def preview(audience: Audience, ctx: StaffCtx, db: DB):
     users = resolve_recipients(db, ctx, audience)
+    coach_id = coach_groups = None
+    if ctx.user.role == Role.coach:
+        coach_id = db.scalar(select(Coach.id).where(Coach.user_id == ctx.user.id, Coach.club_id == ctx.club_id))
+        coach_groups = list(db.scalars(select(Group.id).where(Group.club_id == ctx.club_id, Group.coach_id == coach_id))) if coach_id else []
+    groups_total = len(coach_groups) if coach_groups is not None else db.scalar(select(func.count(Group.id)).where(Group.club_id == ctx.club_id))
     return {
         "count": len(users),
         "with_email": sum(1 for u in users if u.email),
         "sample": [u.full_name for u in users[:6]],
+        # why someone is missing — the page explains it instead of showing a bare zero
+        "without_account": _without_account(db, ctx, audience, coach_groups),
+        "groups_total": groups_total or 0,
+        "coach_profile_missing": ctx.user.role == Role.coach and coach_id is None,
     }
 
 
