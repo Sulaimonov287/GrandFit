@@ -22,6 +22,7 @@ const DEMO = [
 
 // TEMPORARY: test athletes in Boxing Club for checking broadcasts — remove together with the accounts
 const TEST_ACCOUNTS = [
+  { email: 'test.coach@grandfit.tj', label: 'Тест Тренер' },
   { email: 'test.athlete1@grandfit.tj', label: 'Тест Спортсмен 1' },
   { email: 'test.athlete2@grandfit.tj', label: 'Тест Спортсмен 2' },
   { email: 'test.athlete3@grandfit.tj', label: 'Тест Спортсмен 3' },
