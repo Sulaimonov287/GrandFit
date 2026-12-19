@@ -1,4 +1,4 @@
-import { disablePush } from '@/pwa/push'
+import { disablePush, syncPushUser } from '@/pwa/push'
 import { useQueryClient } from '@tanstack/react-query'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { api, clubStore, tokenStore } from '@/api/client'
@@ -35,6 +35,11 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     loadMe()
   }, [loadMe])
+
+  // turn notifications back on for whoever enabled them on this device before
+  useEffect(() => {
+    syncPushUser(user?.id)
+  }, [user?.id])
 
   const applyToken = useCallback(
     (data) => {

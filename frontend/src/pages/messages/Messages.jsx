@@ -1,7 +1,8 @@
 import clsx from 'clsx'
-import { Bell, Check, CheckCheck, Eye, Inbox, Mail, MailWarning, Send, Users, X } from 'lucide-react'
+import { ArrowRight, Bell, Check, CheckCheck, Eye, Inbox, Info, Mail, MailWarning, Send, Users, X } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { api } from '@/api/client'
 import { useApi, useApiMutation } from '@/api/hooks'
 import { useRefs } from '@/api/refs'
@@ -61,6 +62,39 @@ function EmailPreview({ subject, body, author, club }) {
         </div>
         <p className="border-t border-[#f1f5f9] px-5 py-3 text-[11px] text-[#94a3b8]">{club} · Письмо отправлено через платформу GrandFit</p>
       </div>
+    </div>
+  )
+}
+
+/** Says why people are missing from the recipients instead of a bare «0», with the fix one click away. */
+function AudienceHint({ preview, type, isCoach }) {
+  if (!preview) return null
+  const missing = preview.without_account || 0
+  let text = null
+  let action = null
+  if (isCoach && preview.coach_profile_missing) {
+    text = 'Ваш аккаунт не привязан к карточке тренера, поэтому учеников у вас пока нет. Попросите администратора клуба привязать аккаунт в разделе «Тренеры».'
+  } else if (isCoach && !preview.groups_total) {
+    text = 'Ваши ученики — это спортсмены из групп, где вы тренер. Пока вы не ведёте ни одной группы: попросите администратора назначить вас тренером группы.'
+  } else if (type === 'groups' && !preview.groups_total) {
+    text = 'В клубе пока нет групп. Создайте группу и добавьте в неё спортсменов, тогда сообщения можно будет отправлять по группам.'
+    action = { to: '/groups', label: 'Создать группу' }
+  } else if (missing > 0) {
+    text = `${missing} ${pluralize(missing, ['спортсмен', 'спортсмена', 'спортсменов'])} без личного кабинета не ${missing === 1 ? 'получит' : 'получат'} сообщение. Кабинет создаётся в карточке спортсмена (кнопка «Создать кабинет»).`
+    action = isCoach ? null : { to: '/athletes', label: 'К спортсменам' }
+  }
+  if (!text) {
+    return <p className="mt-1.5 px-1 text-xs text-slate-400">Сообщения получают люди с личным кабинетом. Создать кабинет можно в карточке спортсмена.</p>
+  }
+  return (
+    <div className="mt-2 flex flex-wrap items-start gap-x-3 gap-y-2 rounded-2xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-[13px] leading-snug text-amber-900">
+      <Info className="mt-0.5 size-4 shrink-0 text-amber-600" />
+      <p className="min-w-0 flex-1">{text}</p>
+      {action && (
+        <Link to={action.to} className="inline-flex shrink-0 items-center gap-1 font-semibold text-amber-800 hover:text-amber-950">
+          {action.label} <ArrowRight className="size-3.5" />
+        </Link>
+      )}
     </div>
   )
 }
@@ -138,7 +172,7 @@ function Composer({ mailStatus }) {
           )}
           {type === 'groups' && (
             <div className="flex flex-wrap gap-2">
-              {groups.length === 0 && <p className="text-sm text-slate-400">Нет групп</p>}
+              {groups.length === 0 && <p className="text-sm text-slate-400">{isCoach ? 'Вы пока не ведёте ни одной группы' : 'В клубе пока нет групп'}</p>}
               {groups.map((g) => (
                 <Chip key={g.id} active={groupIds.includes(g.id)} onClick={() => toggle(groupIds, setGroupIds, g.id)}>
                   <span className="size-2 rounded-full" style={{ background: refs.directionById[g.direction_id]?.color }} />
@@ -197,7 +231,7 @@ function Composer({ mailStatus }) {
           )}
         </p>
       </motion.div>
-      <p className="mt-1.5 px-1 text-xs text-slate-400">Сообщения получают люди с личным кабинетом. Создать кабинет можно в карточке спортсмена.</p>
+      <AudienceHint preview={preview} type={type} isCoach={isCoach} />
 
       <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
         {[

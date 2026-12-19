@@ -39,9 +39,40 @@ async function currentSubscription() {
   return reg.pushManager.getSubscription()
 }
 
-export async function enablePush() {
-  const permission = await Notification.requestPermission()
-  if (permission !== 'granted') throw new Error(permission === 'denied' ? 'denied' : 'dismissed')
+/*
+ * The browser holds one push subscription, shared by every account signed in on it. Logout drops it
+ * (a shared phone must not get the previous user's notifications), so the device remembers who turned
+ * notifications on and turns them back on when that person signs in again — without asking twice.
+ */
+const PREFS_KEY = 'gf_push_users'
+const CHANGED = 'gf-push-changed'
+let currentUserId = null
+
+const readPrefs = () => {
+  try {
+    return (JSON.parse(localStorage.getItem(PREFS_KEY)) || []).map(String)
+  } catch {
+    return []
+  }
+}
+const rememberChoice = (on) => {
+  if (!currentUserId) return
+  const ids = new Set(readPrefs())
+  if (on) ids.add(currentUserId)
+  else ids.delete(currentUserId)
+  localStorage.setItem(PREFS_KEY, JSON.stringify([...ids]))
+}
+const announce = () => window.dispatchEvent(new Event(CHANGED))
+
+// subscribe / unsubscribe one at a time: logout of one account and login of the next can overlap
+let queue = Promise.resolve()
+const serial = (job) => {
+  const run = queue.then(job, job)
+  queue = run.catch(() => {})
+  return run
+}
+
+async function subscribeThisDevice() {
   const reg = await registration()
   await navigator.serviceWorker.ready
   const { data } = await api.get('/push/public-key')
@@ -51,17 +82,41 @@ export async function enablePush() {
   await api.post('/push/subscribe', { endpoint: json.endpoint, keys: json.keys, user_agent: navigator.userAgent.slice(0, 300) })
 }
 
-export async function disablePush({ silent = false, token = null } = {}) {
-  try {
-    const sub = await currentSubscription()
-    if (!sub) return
-    // on logout the token is already cleared from storage: send the captured one
-    const headers = token ? { Authorization: `Bearer ${token}` } : undefined
-    await api.post('/push/unsubscribe', { endpoint: sub.endpoint }, { headers }).catch(() => {})
-    await sub.unsubscribe()
-  } catch (e) {
-    if (!silent) throw e
-  }
+export async function enablePush() {
+  const permission = await Notification.requestPermission()
+  if (permission !== 'granted') throw new Error(permission === 'denied' ? 'denied' : 'dismissed')
+  await serial(subscribeThisDevice)
+  rememberChoice(true)
+  announce()
+}
+
+/** `forget`: the user turned notifications off themselves (logout keeps the choice for the next sign-in). */
+export function disablePush({ silent = false, token = null, forget = false } = {}) {
+  if (forget) rememberChoice(false)
+  return serial(async () => {
+    try {
+      const sub = await currentSubscription()
+      if (!sub) return
+      // on logout the token is already cleared from storage: send the captured one
+      const headers = token ? { Authorization: `Bearer ${token}` } : undefined
+      await api.post('/push/unsubscribe', { endpoint: sub.endpoint }, { headers }).catch(() => {})
+      await sub.unsubscribe()
+    } catch (e) {
+      if (!silent) throw e
+    } finally {
+      announce()
+    }
+  })
+}
+
+/** Called by AuthContext whenever the signed-in user changes (null on logout). */
+export function syncPushUser(userId) {
+  currentUserId = userId ? String(userId) : null
+  if (!currentUserId || pushSupport() !== 'ok' || Notification.permission !== 'granted') return
+  if (!readPrefs().includes(currentUserId)) return
+  serial(subscribeThisDevice)
+    .then(announce)
+    .catch(() => {})
 }
 
 /** state: 'loading' | 'on' | 'off' | 'denied' | 'ios-install' | 'unsupported' */
@@ -75,6 +130,7 @@ export function usePush() {
       const sub = await currentSubscription()
       if (!sub) return setState('off')
       const { data } = await api.get('/push/status', { params: { endpoint: sub.endpoint } })
+      if (data.this_device) rememberChoice(true) // turned on before the device kept the choice
       setState(data.this_device ? 'on' : 'off')
     } catch {
       setState('off')
@@ -82,6 +138,8 @@ export function usePush() {
   }, [])
   useEffect(() => {
     refresh()
+    window.addEventListener(CHANGED, refresh)
+    return () => window.removeEventListener(CHANGED, refresh)
   }, [refresh])
 
   const [busy, setBusy] = useState(false)
@@ -105,7 +163,7 @@ export function usePush() {
   const turnOff = async () => {
     setBusy(true)
     try {
-      await disablePush()
+      await disablePush({ forget: true })
       setState('off')
       toast.success('Уведомления выключены')
     } catch {
