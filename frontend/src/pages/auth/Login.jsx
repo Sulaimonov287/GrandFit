@@ -20,7 +20,15 @@ const DEMO = [
   { email: 'super@grandfit.app', label: 'Super Admin' },
 ]
 
-const AUDIENCES = ['владельцев.', 'тренеров.', 'спортсменов.', 'родителей.']
+// TEMPORARY: test athletes in Boxing Club for checking broadcasts — remove together with the accounts
+const TEST_ACCOUNTS = [
+  { email: 'test.athlete1@grandfit.tj', label: 'Тест Спортсмен 1' },
+  { email: 'test.athlete2@grandfit.tj', label: 'Тест Спортсмен 2' },
+  { email: 'test.athlete3@grandfit.tj', label: 'Тест Спортсмен 3' },
+]
+const TEST_PASSWORD = 'test1234'
+
+const AUDIENCES =['владельцев.', 'тренеров.', 'спортсменов.', 'родителей.']
 
 /** Big two-tone heading; the gray line cycles through the roles that use the same login. */
 function LoginHeading() {
@@ -107,6 +115,23 @@ export default function Login() {
       <div className="mt-8 border-t border-slate-100 pt-6 text-center">
         <p className="mb-3 text-xs font-semibold tracking-wide text-slate-500 uppercase">Приложение GrandFit</p>
         <InstallApp compact />
+      </div>
+
+      <div className="mt-8 rounded-2xl border border-dashed border-amber-300 bg-amber-50/70 p-4">
+        <p className="text-xs font-semibold tracking-wide text-amber-700 uppercase">Тестовые аккаунты · вход в один клик</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {TEST_ACCOUNTS.map((d) => (
+            <button
+              type="button"
+              key={d.email}
+              disabled={loading}
+              onClick={() => submit(null, { email: d.email, password: TEST_PASSWORD })}
+              className="cursor-pointer rounded-lg border border-amber-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-xs transition hover:border-amber-400 hover:text-amber-800 disabled:opacity-50"
+            >
+              {d.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {SHOW_DEMO && (
