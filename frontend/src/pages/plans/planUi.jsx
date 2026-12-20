@@ -8,7 +8,7 @@ import { useApiMutation } from '@/api/hooks'
 import { useRefs } from '@/api/refs'
 import { EASE_OUT, ProgressRing } from '@/components/motion'
 import { Badge, Button, Field, Input, Modal, Select, Switch, Textarea } from '@/components/ui'
-import { ExerciseFigure } from '@/features/exercises/ExerciseFigure'
+import { MuscleIcon } from '@/features/exercises/MuscleIcon'
 import { EXERCISES, matchExercise } from '@/features/exercises/library'
 import { WEEKDAYS } from '@/lib/constants'
 import { fmtDate, num } from '@/lib/format'
@@ -94,8 +94,8 @@ export function TrainingPlanView({ plan, compact = false }) {
                         return (
                         <motion.div key={i} initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.04 }} className="flex items-start gap-3 px-4 py-2.5">
                           {pic ? (
-                            <Link to={`/exercises?open=${pic.id}`} title="Как делать" className="size-12 shrink-0 rounded-xl bg-slate-50 p-0.5 transition hover:bg-brand-50">
-                              <ExerciseFigure ex={pic} className="size-full" floor={false} />
+                            <Link to={`/exercises?open=${pic.id}`} title="Как делать">
+                              <MuscleIcon muscle={pic.muscle} className="size-9 shrink-0 rounded-xl" iconClassName="size-4.5" />
                             </Link>
                           ) : (
                             <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-50 text-[11px] font-bold text-brand-700">{i + 1}</span>

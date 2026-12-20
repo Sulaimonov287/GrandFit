@@ -1,18 +1,16 @@
 import clsx from 'clsx'
-import { Box, Check, ChevronLeft, ChevronRight, Pause, Play, Plus, RotateCcw, SkipForward, Timer, Trophy, Volume2, VolumeX, X } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Pause, Play, Plus, RotateCcw, SkipForward, Trophy, Volume2, VolumeX, X } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useApi } from '@/api/hooks'
 import { Spinner } from '@/components/ui'
-import { ExerciseFigure } from '@/features/exercises/ExerciseFigure'
+import { MuscleIcon } from '@/features/exercises/MuscleIcon'
 import { doseLabel } from '@/features/exercises/library'
 import { beep, go, keepAwake, ring, setMuted, speak, stopSpeech, unlockSound } from '@/features/exercises/sound'
 import { buildSteps, clock, fromExercise, fromPlanDay, fromProgram, totalSeconds } from '@/features/exercises/workout'
 import { pluralize } from '@/lib/format'
-
-const Exercise3D = lazy(() => import('@/features/exercises/Exercise3D'))
 
 const PHRASE_NEXT = 'Подход закончен, начинается новое упражнение!'
 
@@ -26,23 +24,6 @@ function useWorkout() {
     if (planId) return { workout: plan ? fromPlanDay(plan, params.get('day')) : null, loading: isLoading }
     return { workout: null }
   }, [params, planId, plan, isLoading])
-}
-
-/** Figure of an exercise, or a calm placeholder for a plan exercise we have no drawing for. */
-function Visual({ item, mode, className }) {
-  if (!item.ex)
-    return (
-      <div className={clsx('flex items-center justify-center', className)}>
-        <Timer className="size-16 text-slate-300" />
-      </div>
-    )
-  if (mode === '3d')
-    return (
-      <Suspense fallback={<div className={clsx('flex items-center justify-center', className)}><Spinner /></div>}>
-        <Exercise3D ex={item.ex} className={className} />
-      </Suspense>
-    )
-  return <ExerciseFigure ex={item.ex} className={className} />
 }
 
 export default function Workout() {
@@ -69,7 +50,6 @@ function Player({ workout, onClose }) {
   const [running, setRunning] = useState(false)
   const [elapsed, setElapsed] = useState(0)
   const [sound, setSound] = useState(true)
-  const [mode, setMode] = useState('2d')
 
   const step = steps[index]
   const item = workout.items[step.item]
@@ -180,9 +160,7 @@ function Player({ workout, onClose }) {
           <div className="mt-4 space-y-2">
             {workout.items.map((it, i) => (
               <div key={i} className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-2 pr-4">
-                <div className="size-16 shrink-0 rounded-xl bg-slate-50">
-                  <Visual item={it} mode="2d" className="size-16" />
-                </div>
+                <MuscleIcon muscle={it.ex?.muscle} className="size-12 shrink-0 rounded-xl" iconClassName="size-6" />
                 <p className="min-w-0 flex-1 truncate font-semibold text-slate-900">{it.name}</p>
                 <span className="shrink-0 rounded-lg bg-brand-50 px-2 py-1 text-sm font-bold text-brand-700 tabular-nums">{doseLabel(it.dose)}</span>
               </div>
@@ -244,9 +222,6 @@ function Player({ workout, onClose }) {
       progress={doneShare}
       actions={
         <>
-          <IconBtn label={mode === '3d' ? 'Рисунок' : '3D-модель'} onClick={() => setMode(mode === '3d' ? '2d' : '3d')} active={mode === '3d'}>
-            <Box className="size-5" />
-          </IconBtn>
           <IconBtn label={sound ? 'Выключить звук' : 'Включить звук'} onClick={() => setSound(!sound)}>
             {sound ? <Volume2 className="size-5" /> : <VolumeX className="size-5" />}
           </IconBtn>
@@ -254,10 +229,7 @@ function Player({ workout, onClose }) {
       }
     >
       <div className="mx-auto flex w-full max-w-xl flex-1 flex-col px-4 pb-40">
-        <div className={clsx('relative aspect-square max-h-[42vh] w-full self-center overflow-hidden rounded-3xl', isRest ? 'bg-emerald-50' : 'bg-slate-50')}>
-          <Visual item={item} mode={mode} className="size-full" />
-          {mode === '3d' && <span className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-white/80 px-3 py-1 text-xs font-medium text-slate-500">Крутите пальцем</span>}
-        </div>
+        <MuscleIcon muscle={item.ex?.muscle} className={clsx('mx-auto size-28 rounded-[2rem] shadow-lg', isRest && 'opacity-40')} iconClassName="size-12" />
 
         <div className="mt-5 text-center">
           {label && <p className={clsx('text-sm font-bold tracking-wide uppercase', accent)}>{label}</p>}

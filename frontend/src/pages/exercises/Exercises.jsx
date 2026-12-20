@@ -1,17 +1,13 @@
 import clsx from 'clsx'
-import { Box, Clock, Dumbbell, Image, Play } from 'lucide-react'
-import { Suspense, lazy, useMemo, useState } from 'react'
+import { Clock, Dumbbell, Play } from 'lucide-react'
+import { useMemo } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { Modal, PageHeader, ScrollRow, Segmented, Spinner } from '@/components/ui'
-import { ExerciseFigure } from '@/features/exercises/ExerciseFigure'
+import { Modal, PageHeader, ScrollRow, Segmented } from '@/components/ui'
+import { MuscleIcon } from '@/features/exercises/MuscleIcon'
 import { EXERCISES, EXERCISE_BY_ID, MUSCLES, PLACES, PROGRAMS, doseLabel } from '@/features/exercises/library'
 import { buildSteps, fromProgram, totalSeconds } from '@/features/exercises/workout'
 import { pluralize } from '@/lib/format'
 
-const Exercise3D = lazy(() => import('@/features/exercises/Exercise3D'))
-
-// a typical exercise for each muscle chip, drawn in the round icon
-const CHIP_FIGURE = { all: 'burpee', legs: 'squat', glutes: 'glute-bridge', chest: 'pushup', back: 'pullup', shoulders: 'lateral-raise', arms: 'biceps-curl', core: 'crunch', cardio: 'jumping-jack', box: 'shadow-boxing', stretch: 'forward-fold' }
 const GEAR = { dumbbell: 'гантели', barbell: 'штанга', bench: 'скамья', pullbar: 'турник', wall: 'стена' }
 
 function Level({ value }) {
@@ -41,9 +37,7 @@ function ProgramCard({ p }) {
           <Clock className="size-4" /> {minutes} мин · {p.steps.length} упр.
         </p>
       </div>
-      <div className="absolute -right-5 -bottom-5 size-32 rounded-full bg-white/90 p-3 transition group-hover:scale-105">
-        <ExerciseFigure ex={hero} className="size-full" floor={false} />
-      </div>
+      <MuscleIcon muscle={hero.muscle} className="absolute -right-6 -bottom-6 size-32 rounded-full opacity-30 transition group-hover:scale-105" iconClassName="size-16" />
       <span className="absolute top-3 right-3 z-10 flex size-9 items-center justify-center rounded-full bg-white/25 backdrop-blur transition group-hover:bg-white/40">
         <Play className="size-4 fill-current" />
       </span>
@@ -54,11 +48,7 @@ function ProgramCard({ p }) {
 function MuscleChip({ id, active, onClick }) {
   return (
     <button type="button" onClick={onClick} className="flex w-[72px] shrink-0 cursor-pointer flex-col items-center gap-1.5">
-      <span className={clsx('flex size-16 items-center justify-center overflow-hidden rounded-full p-1.5 transition', active ? 'bg-brand-600 ring-4 ring-brand-100' : 'bg-slate-100 hover:bg-slate-200')}>
-        <span className="size-full rounded-full bg-white p-1">
-          <ExerciseFigure ex={EXERCISE_BY_ID[CHIP_FIGURE[id]]} className="size-full" floor={false} playing={active} />
-        </span>
-      </span>
+      <MuscleIcon muscle={id} className={clsx('size-14 rounded-full transition', active ? 'ring-4 ring-brand-200' : 'opacity-80 hover:opacity-100')} iconClassName="size-6" />
       <span className={clsx('text-xs font-semibold', active ? 'text-brand-700' : 'text-slate-600')}>{MUSCLES[id].label}</span>
     </button>
   )
@@ -67,8 +57,8 @@ function MuscleChip({ id, active, onClick }) {
 function ExerciseCard({ ex, onOpen }) {
   return (
     <button type="button" onClick={() => onOpen(ex)} className="group flex cursor-pointer flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white text-left transition hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-md">
-      <div className="relative aspect-square bg-gradient-to-b from-slate-50 to-slate-100/60 p-3">
-        <ExerciseFigure ex={ex} className="size-full" />
+      <div className="relative">
+        <MuscleIcon muscle={ex.muscle} className="h-24 w-full" iconClassName="size-10" />
         <span className="absolute bottom-2 left-2 rounded-lg bg-white/90 px-2 py-0.5 text-xs font-bold text-slate-800 tabular-nums shadow-xs">{doseLabel(ex.dose)}</span>
       </div>
       <div className="flex flex-1 flex-col gap-1.5 p-3">
@@ -82,32 +72,13 @@ function ExerciseCard({ ex, onOpen }) {
   )
 }
 
-/** One exercise: big animation or 3D, three cues, start. */
+/** One exercise: what it works, three cues, start with the timer. */
 function ExerciseSheet({ ex, onClose }) {
-  const [mode, setMode] = useState('2d')
   const navigate = useNavigate()
   if (!ex) return null
   return (
-    <Modal open={!!ex} onClose={onClose} title={ex.name} size="lg">
-      <div className="relative aspect-square max-h-[55vh] w-full overflow-hidden rounded-3xl bg-gradient-to-b from-slate-50 to-slate-100">
-        {mode === '3d' ? (
-          <Suspense fallback={<div className="flex size-full items-center justify-center"><Spinner /></div>}>
-            <Exercise3D ex={ex} className="size-full" />
-          </Suspense>
-        ) : (
-          <ExerciseFigure ex={ex} className="size-full p-4" />
-        )}
-        <div className="absolute top-3 right-3 flex rounded-xl bg-white/90 p-1 shadow-sm backdrop-blur">
-          {[['2d', Image, 'Рисунок'], ['3d', Box, '3D']].map(([m, Icon, label]) => (
-            <button key={m} type="button" onClick={() => setMode(m)} className={clsx('flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition', mode === m ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100')}>
-              <Icon className="size-3.5" /> {label}
-            </button>
-          ))}
-        </div>
-        {mode === '3d' && <span className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-white/85 px-3 py-1 text-xs font-medium text-slate-500">Крутите пальцем или мышкой</span>}
-      </div>
-
-      <div className="mt-4 flex flex-wrap items-center gap-2">
+    <Modal open={!!ex} onClose={onClose} title={ex.name} size="md">
+      <div className="flex flex-wrap items-center gap-2">
         <span className="rounded-xl bg-brand-50 px-3 py-1.5 text-sm font-bold text-brand-700 tabular-nums">{doseLabel(ex.dose)}</span>
         <span className="rounded-xl bg-slate-100 px-3 py-1.5 text-sm font-medium text-slate-600">{MUSCLES[ex.muscle].label}</span>
         <span className="rounded-xl bg-slate-100 px-3 py-1.5 text-sm font-medium text-slate-600">{PLACES[ex.place].label}</span>
@@ -155,7 +126,7 @@ export default function Exercises() {
 
   return (
     <div>
-      <PageHeader title="Упражнения" description="Смотрите, как делать, и тренируйтесь с таймером" />
+      <PageHeader title="Упражнения" description="Короткие подсказки и тренировки с таймером" />
 
       <Segmented
         value={place}

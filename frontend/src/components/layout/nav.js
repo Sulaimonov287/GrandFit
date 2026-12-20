@@ -43,7 +43,7 @@ export const NAV = [
       { to: '/cabinet', label: 'Мой кабинет', icon: UserRound, hint: 'Абонемент, QR-пропуск, группы', roles: ['member'] },
       { to: '/my-day', label: 'Мой день', icon: Sun, hint: 'План дня, вода, сон, питание', roles: ['member', 'home'] },
       { to: '/my-plans', label: 'Тренировки и питание', icon: Apple, hint: 'Программы тренировок и рацион', roles: ['member', 'home'] },
-      { to: '/exercises', label: 'Упражнения', icon: Dumbbell, hint: 'Картинки, 3D и тренировки с таймером', roles: ['member', 'home', 'admin', 'coach'] },
+      { to: '/exercises', label: 'Упражнения', icon: Dumbbell, hint: 'Упражнения и тренировки с таймером', roles: ['member', 'home', 'admin', 'coach'] },
       { to: '/ai-coach', label: 'AI-тренер', icon: Sparkles, hint: 'План питания и тренировок под вашу цель', roles: ['member', 'home'], tag: 'AI' },
       { to: '/schedule', label: 'Расписание', icon: CalendarDays, hint: 'Календарь всех занятий', roles: ['admin', 'coach', 'member'] },
       { to: '/ai-coach', label: 'AI-ассистент', icon: Bot, hint: 'Тренировка на день или программа для спортсменов', roles: ['admin', 'coach'], tag: 'AI' },
