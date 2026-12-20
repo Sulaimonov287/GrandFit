@@ -17,7 +17,9 @@ from app.core.enums import ApplicationStatus
 from app.models import Athlete, Branch, Club, ClubApplication, CoachApplication, SaasPlan, User
 from app.models.base import now_local
 from app.schemas.auth import ClubApplicationSent, PasswordChange, ProfileUpdate, RegisterClubIn, RegisterHomeIn, TokenResponse, UserRead
+from app.core.config import settings
 from app.services import email as mail
+from app.services import google_auth
 from app.services import verification
 from app.services.home import get_home_club
 from app.services.preferences import EMAIL_CATEGORIES, email_prefs, set_email_prefs
@@ -54,6 +56,14 @@ def login(form: Annotated[OAuth2PasswordRequestForm, Depends()], db: DB):
     user = db.scalar(select(User).where(User.email == form.username.strip().lower()))
     if user is None or not verify_password(form.password, user.hashed_password):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Неверный email или пароль")
+    _ensure_can_login(db, user)
+    user.last_login_at = now_local()
+    db.commit()
+    return _token_response(user)
+
+
+def _ensure_can_login(db: DB, user: User) -> None:
+    """Same rules for every way in (password, Google): pending/rejected applications, disabled users, suspended clubs."""
     if not user.is_active:
         club_app = db.scalar(select(ClubApplication).where(ClubApplication.user_id == user.id))
         if club_app and club_app.status == ApplicationStatus.pending:
@@ -70,8 +80,44 @@ def login(form: Annotated[OAuth2PasswordRequestForm, Depends()], db: DB):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Учётная запись отключена")
     if user.club and user.club.status in (ClubStatus.suspended, ClubStatus.cancelled):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Доступ клуба к платформе приостановлен")
+
+
+class GoogleIn(Schema):
+    credential: str = Field(min_length=20, max_length=5000)
+
+
+@router.get("/providers", summary="Какие способы входа включены (кнопка Google и т.д.)")
+def providers():
+    return {"google_client_id": settings.GOOGLE_CLIENT_ID or None}
+
+
+@router.post("/google", response_model=TokenResponse, summary="Вход через Google: существующий аккаунт или новый «Тренируюсь дома»")
+def login_google(payload: GoogleIn, db: DB):
+    try:
+        claims = google_auth.verify_id_token(payload.credential)
+    except google_auth.GoogleTokenError as exc:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, str(exc)) from exc
+    email = claims["email"].strip().lower()
+    user = db.scalar(select(User).where(User.email == email))
+    if user is None:
+        # no account yet: open a «Тренируюсь дома» one, like the registration form does
+        home = get_home_club(db)
+        name = (claims.get("name") or email.split("@")[0]).strip()[:160]
+        user = User(
+            club_id=home.id, email=email, full_name=name, role=Role.home_athlete,
+            hashed_password=hash_password(secrets.token_urlsafe(32)),  # signs in with Google; can set a password later
+            email_verified_at=now_local(),
+        )
+        db.add(user)
+        db.flush()
+        db.add(Athlete(club_id=home.id, user_id=user.id, full_name=name, email=email))
+    else:
+        _ensure_can_login(db, user)
+        if user.email_verified_at is None:  # Google has confirmed the address
+            user.email_verified_at = now_local()
     user.last_login_at = now_local()
     db.commit()
+    db.refresh(user)
     return _token_response(user)
 
 

@@ -45,6 +45,10 @@ class Settings(BaseSettings):
     # Used for links inside emails
     PUBLIC_URL: str = "http://127.0.0.1:8000"
 
+    # ---- «Войти через Google»: OAuth Client ID (Web) from console.cloud.google.com -> Credentials.
+    # Empty = the button is hidden.
+    GOOGLE_CLIENT_ID: str = ""
+
     # ---- AI assistant (Claude). Key from https://platform.claude.com -> API keys
     ANTHROPIC_API_KEY: str = ""
     AI_MODEL: str = "claude-opus-5-5"
