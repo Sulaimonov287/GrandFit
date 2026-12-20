@@ -1,12 +1,15 @@
 import clsx from 'clsx'
-import { Beef, ChevronDown, Copy, Droplets, Dumbbell, Flame, Plus, Timer, Trash2, Users, Wheat } from 'lucide-react'
+import { Beef, ChevronDown, Copy, Droplets, Dumbbell, Flame, Play, Plus, Timer, Trash2, Users, Wheat } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { api } from '@/api/client'
 import { useApiMutation } from '@/api/hooks'
 import { useRefs } from '@/api/refs'
 import { EASE_OUT, ProgressRing } from '@/components/motion'
 import { Badge, Button, Field, Input, Modal, Select, Switch, Textarea } from '@/components/ui'
+import { ExerciseFigure } from '@/features/exercises/ExerciseFigure'
+import { EXERCISES, matchExercise } from '@/features/exercises/library'
 import { WEEKDAYS } from '@/lib/constants'
 import { fmtDate, num } from '@/lib/format'
 
@@ -86,9 +89,17 @@ export function TrainingPlanView({ plan, compact = false }) {
                 {isOpen && (
                   <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.3, ease: EASE_OUT }}>
                     <div className="divide-y divide-slate-100 border-t border-slate-100">
-                      {d.exercises.map((e, i) => (
+                      {d.exercises.map((e, i) => {
+                        const pic = matchExercise(e.name)
+                        return (
                         <motion.div key={i} initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.04 }} className="flex items-start gap-3 px-4 py-2.5">
-                          <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-50 text-[11px] font-bold text-brand-700">{i + 1}</span>
+                          {pic ? (
+                            <Link to={`/exercises?open=${pic.id}`} title="Как делать" className="size-12 shrink-0 rounded-xl bg-slate-50 p-0.5 transition hover:bg-brand-50">
+                              <ExerciseFigure ex={pic} className="size-full" floor={false} />
+                            </Link>
+                          ) : (
+                            <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-50 text-[11px] font-bold text-brand-700">{i + 1}</span>
+                          )}
                           {/* phones: badges go under the name so the name keeps the full width */}
                           <div className="flex min-w-0 flex-1 flex-col gap-1.5 sm:flex-row sm:items-start sm:gap-3">
                           <div className="min-w-0 flex-1">
@@ -107,7 +118,18 @@ export function TrainingPlanView({ plan, compact = false }) {
                           </div>
                           </div>
                         </motion.div>
-                      ))}
+                        )
+                      })}
+                      {d.exercises.some((e) => e.name) && (
+                        <div className="px-4 py-3">
+                          <Link
+                            to={`/workout?plan=${plan.id}&day=${d.weekday}`}
+                            className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 py-2.5 text-sm font-bold text-white transition hover:bg-brand-700"
+                          >
+                            <Play className="size-4 fill-current" /> Начать тренировку с таймером
+                          </Link>
+                        </div>
+                      )}
                     </div>
                   </motion.div>
                 )}
@@ -320,6 +342,12 @@ export function PlanEditor({ open, onClose, kind, plan, athleteId, athletes }) {
         </>
       }
     >
+      {/* names from the library: a matched exercise gets its picture and timer in the athlete's plan */}
+      <datalist id="gf-exercise-library">
+        {EXERCISES.map((x) => (
+          <option key={x.id} value={x.name} />
+        ))}
+      </datalist>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-6">
         {!plan?.id && !athleteId && (
           <Field label="Спортсмен" required className="sm:col-span-6">
@@ -387,7 +415,7 @@ export function PlanEditor({ open, onClose, kind, plan, athleteId, athletes }) {
                   </div>
                   {d.exercises.map((e, ei) => (
                     <div key={ei} className="grid grid-cols-6 gap-2 md:grid-cols-12">
-                      <input className="input col-span-6 py-2 md:col-span-4" placeholder="Упражнение" value={e.name} onChange={(ev) => setEx(di, ei, { name: ev.target.value })} />
+                      <input className="input col-span-6 py-2 md:col-span-4" list="gf-exercise-library" placeholder="Упражнение" value={e.name} onChange={(ev) => setEx(di, ei, { name: ev.target.value })} />
                       <input className="input col-span-1 py-2" type="number" min={1} value={e.sets ?? ''} onChange={(ev) => setEx(di, ei, { sets: ev.target.value })} />
                       <input className="input col-span-2 py-2" placeholder="10" value={e.reps ?? ''} onChange={(ev) => setEx(di, ei, { reps: ev.target.value })} />
                       <input className="input col-span-2 py-2 md:col-span-2" placeholder="кг" value={e.weight ?? ''} onChange={(ev) => setEx(di, ei, { weight: ev.target.value })} />

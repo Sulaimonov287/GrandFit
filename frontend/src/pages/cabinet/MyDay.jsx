@@ -2,10 +2,10 @@ import { useQueryClient } from '@tanstack/react-query'
 import clsx from 'clsx'
 import { addDays, addWeeks, format, isSameDay, isToday, parseISO, startOfWeek } from 'date-fns'
 import { dateLocale } from '@/i18n/dateLocale'
-import { Check, ChevronLeft, ChevronRight, Droplet, MapPin, MessageCircle, Moon, Pencil, Plus, Scale, Trash2, User } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Droplet, MapPin, MessageCircle, Moon, Pencil, Play, Plus, Scale, Trash2, User } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Line, LineChart, ResponsiveContainer, Tooltip, YAxis } from 'recharts'
 import { api, errorMessage } from '@/api/client'
 import { HelpBanner } from '@/components/HelpBanner'
@@ -406,6 +406,15 @@ export default function MyDay() {
                         />
                       )),
                     )}
+                    {data.workouts.map((w) => (
+                      <Link
+                        key={`go-${w.plan_id}`}
+                        to={`/workout?plan=${w.plan_id}&day=${w.day.weekday}`}
+                        className="mx-2 mt-3 flex items-center justify-center gap-2 rounded-xl bg-brand-600 py-2.5 text-sm font-bold text-white transition hover:bg-brand-700"
+                      >
+                        <Play className="size-4 fill-current" /> {data.workouts.length > 1 ? `Начать: ${w.day.title}` : 'Начать тренировку с таймером'}
+                      </Link>
+                    ))}
                   </div>
                 </Card>
                 <Card>
