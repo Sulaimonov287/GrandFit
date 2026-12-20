@@ -63,6 +63,9 @@ export function AuthProvider({ children }) {
     [applyToken],
   )
 
+  /** «Войти через Google»: the Google button's credential; a new email gets a «Тренируюсь дома» account. */
+  const loginWithGoogle = useCallback(async (credential) => applyToken((await api.post('/auth/google', { credential })).data), [applyToken])
+
   /** «Тренируюсь дома»: the account works right away (no club, no approval). */
   const registerHome = useCallback(async (payload) => applyToken((await api.post('/auth/register-home', payload)).data), [applyToken])
 
@@ -95,6 +98,7 @@ export function AuthProvider({ children }) {
       loading,
       role,
       login,
+      loginWithGoogle,
       logout,
       registerClub,
       registerHome,
@@ -109,7 +113,7 @@ export function AuthProvider({ children }) {
       isMember: role === 'athlete' || role === 'parent',
       isHome: role === 'home_athlete', // trains on their own: plans, «Мой день», AI — no club features
     }
-  }, [user, loading, login, logout, registerClub, registerHome, loadMe, actAsClub, actingClubId])
+  }, [user, loading, login, loginWithGoogle, logout, registerClub, registerHome, loadMe, actAsClub, actingClubId])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

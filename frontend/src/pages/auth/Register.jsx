@@ -10,6 +10,7 @@ import { useAuth } from '@/auth/AuthContext'
 import { CodeStep, useCodeGate, useEmailCheck } from '@/components/EmailCode'
 import { EASE_OUT } from '@/components/motion'
 import { Button, Field, Input, Select, Textarea } from '@/components/ui'
+import { GoogleButton } from '@/auth/GoogleButton'
 import { AuthShell } from './AuthShell'
 
 const MODES = [
@@ -34,6 +35,7 @@ function EmailField({ value, onChange, check, placeholder, autoComplete = 'email
       <Input
         icon={Mail}
         type="email"
+        name="email"
         required
         value={value}
         onChange={onChange}
@@ -88,6 +90,9 @@ function HomeForm() {
   if (gate.sent) return <CodeStep {...gate.stepProps(finish)} submitLabel="Создать аккаунт" />
 
   return (
+    <>
+    {/* one tap with Google: no password, no email code — Google has already confirmed the address */}
+    <GoogleButton text="signup_with" onSignedIn={() => navigate('/ai-coach', { replace: true })} />
     <form onSubmit={submit} className="space-y-4">
       <Field label="Ваше имя" required>
         <Input icon={User} required minLength={2} value={form.full_name} onChange={set('full_name')} placeholder="Имя Фамилия" autoComplete="name" />
@@ -128,6 +133,7 @@ function HomeForm() {
       </Button>
       <p className="text-center text-xs text-slate-500">Дальше AI-тренер составит программу тренировок дома и план питания под вашу цель.</p>
     </form>
+    </>
   )
 }
 
@@ -169,7 +175,7 @@ function ClubForm({ onDone }) {
         </Field>
       </div>
       <Field label="Пароль" required hint="Войти можно после одобрения заявки">
-        <Input icon={Lock} type="password" required minLength={6} value={form.password} onChange={set('password')} placeholder="••••••••" />
+        <Input icon={Lock} type="password" required minLength={6} value={form.password} onChange={set('password')} placeholder="••••••••" autoComplete="new-password" />
       </Field>
       <Field label="О клубе">
         <Textarea rows={2} value={form.message} onChange={set('message')} placeholder="Адрес, сколько спортсменов, есть ли уже зал…" />
@@ -232,7 +238,7 @@ function CoachForm({ onDone }) {
         </Field>
       </div>
       <Field label="Пароль" required hint="Войти можно после одобрения заявки">
-        <Input icon={Lock} type="password" required minLength={6} value={form.password} onChange={set('password')} placeholder="••••••••" />
+        <Input icon={Lock} type="password" required minLength={6} value={form.password} onChange={set('password')} placeholder="••••••••" autoComplete="new-password" />
       </Field>
       <Field label="Сообщение администратору">
         <Textarea rows={2} value={form.message} onChange={set('message')} placeholder="Опыт, какие группы хотите вести…" />

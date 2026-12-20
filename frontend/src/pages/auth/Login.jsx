@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { errorMessage } from '@/api/client'
 import { homeFor } from '@/auth/home'
 import { useAuth } from '@/auth/AuthContext'
+import { GoogleButton } from '@/auth/GoogleButton'
 import { Button, Field, Input } from '@/components/ui'
 import { AuthShell } from './AuthShell'
 import { SHOW_DEMO } from '@/lib/constants'
@@ -28,6 +29,12 @@ const TEST_ACCOUNTS = [
   { email: 'test.athlete3@grandfit.tj', label: 'Тест Спортсмен 3' },
 ]
 const TEST_PASSWORD = 'test1234'
+
+/** Chrome: ask to save the login in Google Password Manager right after a successful sign-in (the form never reloads). */
+function savePassword(id, password, name) {
+  if (!('PasswordCredential' in window) || !navigator.credentials?.store) return
+  navigator.credentials.store(new window.PasswordCredential({ id, password, name })).catch(() => {})
+}
 
 const AUDIENCES =['владельцев.', 'тренеров.', 'спортсменов.', 'родителей.']
 
@@ -76,6 +83,7 @@ export default function Login() {
     setLoading(true)
     try {
       const user = await auth.login(creds?.email ?? email, creds?.password ?? password)
+      if (!creds) savePassword(email, password, user.full_name)
       toast.success(`Добро пожаловать, ${user.full_name.split(' ')[1] || user.full_name}!`)
       const from = location.state?.from?.pathname
       navigate(from && from !== '/login' ? from : '/', { replace: true })
@@ -90,12 +98,16 @@ export default function Login() {
     <AuthShell>
       <LoginHeading />
 
-      <form onSubmit={submit} className="mt-8 space-y-4">
+      <div className="mt-8">
+        <GoogleButton />
+      </div>
+      {/* name + autocomplete: Chrome / Google Password Manager and Safari / iCloud Keychain offer to save and fill the login */}
+      <form onSubmit={submit} className="space-y-4">
         <Field label="Email">
-          <Input icon={Mail} type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@club.com" autoFocus />
+          <Input icon={Mail} type="email" name="username" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@club.com" autoFocus />
         </Field>
         <Field label="Пароль">
-          <Input icon={Lock} type="password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" />
+          <Input icon={Lock} type="password" name="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" />
         </Field>
         <Button type="submit" size="lg" className="w-full" loading={loading} iconRight={ArrowRight}>
           Войти
