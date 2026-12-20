@@ -27,6 +27,7 @@ const TEST_ACCOUNTS = [
   { email: 'test.athlete1@grandfit.tj', label: 'Тест Спортсмен 1' },
   { email: 'test.athlete2@grandfit.tj', label: 'Тест Спортсмен 2' },
   { email: 'test.athlete3@grandfit.tj', label: 'Тест Спортсмен 3' },
+  { email: 'test.home@grandfit.unity.tj', label: 'Тест Дома' },
 ]
 const TEST_PASSWORD = 'test1234'
 
